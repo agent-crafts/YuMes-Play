@@ -6,9 +6,12 @@ const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=(a:V):V=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l) as V;};
 const dot=(a:V,b:V)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const road=(z:number)=>9*Math.sin(z*.032)+4*Math.sin(z*.071);
-const height=(x:number,z:number)=>1.3*Math.sin(z*.036)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-5)/13))*(3+2*Math.sin(x*.12+z*.04)+2*Math.cos(z*.09-x*.08));
-export function Environment({onExit}:{ar:boolean;onExit:()=>void}){
+const valleyRoad=(z:number)=>9*Math.sin(z*.032)+4*Math.sin(z*.071);
+const valleyHeight=(x:number,z:number)=>1.3*Math.sin(z*.036)+Math.min(1,Math.max(0,(Math.abs(x-valleyRoad(z))-5)/13))*(3+2*Math.sin(x*.12+z*.04)+2*Math.cos(z*.09-x*.08));
+export function Environment({onExit,world='valley',preview=false}:{ar:boolean;onExit:()=>void;world?:'valley'|'forest';preview?:boolean}){
+ const forest=world==='forest';
+ const road=forest?(z:number)=>6*Math.sin(z*.055)+3*Math.sin(z*.12):valleyRoad;
+ const height=forest?(x:number,z:number)=>.65*Math.sin(z*.065)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-2.6)/5))*(1.5+1.2*Math.sin(x*.24+z*.11)):valleyHeight;
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
  const canvas=ref.current;if(!canvas)return;
@@ -22,24 +25,32 @@ export function Environment({onExit}:{ar:boolean;onExit:()=>void}){
  const tri=(a:V,b:V,c:V,col:V)=>{let n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...col);};
  const quad=(a:V,b:V,c:V,d:V,col:V)=>{tri(a,b,c,col);tri(a,c,d,col);};
  const ground=(x:number,z:number):V=>[x,height(x,z),z];
- for(let z=-20;z<240;z+=2)for(let x=-80;x<80;x+=2){const k=.91+rand()*.13;quad(ground(x,z),ground(x,z+2),ground(x+2,z+2),ground(x+2,z),[.35*k,.64*k,.24*k]);}
+ for(let z=-20;z<240;z+=2)for(let x=-80;x<80;x+=2){const k=.91+rand()*.13;quad(ground(x,z),ground(x,z+2),ground(x+2,z+2),ground(x+2,z),forest?[.25*k,.39*k,.16*k]:[.35*k,.64*k,.24*k]);}
  const strip=(z:number,a:number,b:number,col:V,lift=.05)=>{const p=(t:number,o:number):V=>[road(t)+o,height(road(t),t)+lift,t];quad(p(z,a),p(z+1,a),p(z+1,b),p(z,b),col);};
- for(let z=-20;z<239;z++){strip(z,-4.6,4.6,[.66,.58,.42]);strip(z,-3.9,3.9,[.31+rand()*.015,.34,.36],.08);for(const x of [-3.65,3.5])strip(z,x,x+.15,[.92,.89,.76],.10);if(z%9<4)strip(z,-.065,.065,[.96,.86,.52],.11);}
+ if(!forest)for(let z=-20;z<239;z++){strip(z,-4.6,4.6,[.66,.58,.42]);strip(z,-3.9,3.9,[.31+rand()*.015,.34,.36],.08);for(const x of [-3.65,3.5])strip(z,x,x+.15,[.92,.89,.76],.10);if(z%9<4)strip(z,-.065,.065,[.96,.86,.52],.11);}
  const ellipsoid=(x:number,y:number,z:number,rx:number,ry:number,rz:number,col:V,steps=10)=>{const p=(a:number,b:number):V=>[x+rx*Math.sin(a)*Math.cos(b),y+ry*Math.cos(a),z+rz*Math.sin(a)*Math.sin(b)];for(let i=0;i<6;i++)for(let j=0;j<steps;j++){const a=i*Math.PI/6,b=j*2*Math.PI/steps,aa=(i+1)*Math.PI/6,bb=(j+1)*2*Math.PI/steps;quad(p(a,b),p(aa,b),p(aa,bb),p(a,bb),col);}};
  const branchMesh=(a:V,b:V,r1:number,r2:number,col:V)=>{const axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[1])>.9?[1,0,0]:[0,1,0])),v=cross(axis,u);const ring=(p:V,r:number,t:number):V=>[p[0]+r*(u[0]*Math.cos(t)+v[0]*Math.sin(t)),p[1]+r*(u[1]*Math.cos(t)+v[1]*Math.sin(t)),p[2]+r*(u[2]*Math.cos(t)+v[2]*Math.sin(t))];for(let j=0;j<7;j++){const t=j*6.283/7,q=(j+1)*6.283/7;quad(ring(a,r1,t),ring(a,r1,q),ring(b,r2,q),ring(b,r2,t),col);}};
+ if(forest){
+ const creek=(z:number)=>Math.abs(z-23)<3||Math.abs(z-85)<3||Math.abs(z-145)<3;
+ for(let z=-20;z<239;z++){if(creek(z)){strip(z,-2.5,2.5,[.49,.30,.15],.18);strip(z,-2.45,2.45,[.65,.43,.24],.20);strip(z,-2.5,-2.32,[.32,.20,.10],.24);strip(z,2.32,2.5,[.32,.20,.10],.24);}else{strip(z,-2.6,2.6,[.43,.32,.19]);strip(z,-2.15,2.15,[.62+rand()*.05,.46,.29],.08);}}
+ for(const z of [23,85,145]){for(let x=-28;x<28;x+=2){const y=height(road(z),z)-.04;quad([x,y,z-3],[x,y,z+3],[x+2,y,z+3],[x+2,y,z-3],[.22,.57,.59]);}for(let j=-3;j<=3;j++){const t=z+j;for(const side of [-1,1]){const x=road(t)+side*2.5,y=height(road(t),t);branchMesh([x,y,z+j],[x,y+.85,z+j],.08,.08,[.38,.24,.12]);if(j<3)branchMesh([x,y+.75,t],[road(t+1)+side*2.5,height(road(t+1),t+1)+.75,t+1],.065,.065,[.49,.31,.16]);}}}
+ for(let i=0;i<420;i++){const z=rand()*235;if(creek(z))continue;const x=road(z)+(rand()<.5?-1:1)*(4.1+rand()*30),y=height(x,z),s=.75+rand()*1.2;branchMesh([x,y,z],[x,y+8*s,z],.24*s,.07*s,[.32,.22,.13]);for(let j=0;j<5;j++){const h=y+(2.6+j*1.05)*s,r=(2.1-j*.30)*s;branchMesh([x,h,z],[x,h+2.5*s,z],r,.02,[.12+j*.015,.32+rand()*.12,.15]);}}
+ for(let i=0;i<230;i++){const z=rand()*230;if(creek(z))continue;const x=road(z)+(rand()<.5?-1:1)*(3+rand()*8),y=height(x,z),s=.15+rand()*.5;if(i%4===0)ellipsoid(x,y+s*.25,z,s,s*.5,s*.8,[.36,.40,.32],7);else for(let j=0;j<7;j++){const t=j*6.283/7;tri([x,y,z],[x+Math.cos(t)*s,y+s*.8,z+Math.sin(t)*s],[x+Math.cos(t+.3)*s,y+s*.35,z+Math.sin(t+.3)*s],[.28,.52,.18]);}}
+ }else{
  for(let i=0;i<185;i++){const z=rand()*235,x=road(z)+(rand()<.5?-1:1)*(8+rand()*48),y=height(x,z),s=.75+rand()*1.55;const top:V=[x+.18*s,y+2.7*s,z];branchMesh([x,y-.1,z],top,.22*s,.065*s,[.38,.25,.14]);const green:V=[.17+rand()*.08,.40+rand()*.14,.13+rand()*.07];for(let j=0;j<5;j++){const t=j*2.4+rand()*.6,reach=(.65+rand()*.65)*s;const end:V=[x+Math.cos(t)*reach,y+(2.1+rand()*1.15)*s,z+Math.sin(t)*reach];branchMesh([x,y+(1.1+j*.17)*s,z],end,.09*s,.025*s,[.39,.27,.15]);for(let k=0;k<3;k++){const m=.65+rand()*.35,shade=.85+rand()*.3;ellipsoid(end[0]+(rand()-.5)*s,end[1]+rand()*.6*s,end[2]+(rand()-.5)*s,m*s,(.65+rand()*.35)*s,m*s,[green[0]*shade,green[1]*shade,green[2]*shade],7);}}}
  for(let i=0;i<105;i++){const z=rand()*220,x=road(z)+(rand()<.5?-1:1)*(6+rand()*18),y=height(x,z);const s=.25+rand()*.45;ellipsoid(x,y+s*.5,z,s*1.4,s,s,[.25,.48+rand()*.12,.18],7);}
  for(let i=0;i<220;i++){const z0=rand()*225,side=rand()<.5?-1:1,offset=5.4+rand()*12;const flower=i%4===0;const palette:V[]=[[.96,.78,.22],[.94,.88,.76],[.72,.43,.73],[.94,.47,.49]];const petal=palette[i%4];for(let j=0;j<18;j++){const z=z0+(rand()-.5)*3,x=road(z)+side*(offset+rand()*1.7),y=height(x,z),s=.09+rand()*.23;const lean=(rand()-.5)*s;const shade=.8+rand()*.35;tri([x-s*.23,y,z],[x+lean,y+s*2.5,z+.06],[x+s*.23,y,z],[.23*shade,.49*shade,.15*shade]);tri([x,y,z-s*.23],[x+lean,y+s*2.5,z+.06],[x,y,z+s*.23],[.32*shade,.59*shade,.19*shade]);if(flower&&j%3===0){const h=s*2.5;for(let k=0;k<5;k++){const t=k*6.283/5;ellipsoid(x+lean+Math.cos(t)*s*.28,y+h,z+.06+Math.sin(t)*s*.28,s*.23,s*.10,s*.23,petal,5);}ellipsoid(x+lean,y+h+.02,z+.06,s*.16,s*.12,s*.16,[.94,.68,.13],5);}}}
  for(let i=0;i<14;i++){const x=-130+i*20,z=185+rand()*35;ellipsoid(x,4,z,25,15+rand()*20,24,[.35,.54,.48]);}
  for(let i=0;i<13;i++){const x=-100+rand()*200,z=45+rand()*170,y=26+rand()*15;for(let j=0;j<4;j++)ellipsoid(x+j*3,y+rand()*2,z,5,2.1,3,[1,1,.98]);}
+ }
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
  for(const [i,name] of ['p','n','c'].entries()){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12);}
- gl.enable(gl.DEPTH_TEST);gl.clearColor(.47,.75,.91,1);
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(forest?.62:.47,forest?.78:.75,forest?.72:.91,1);
  const view=gl.getUniformLocation(program,'view'),eye=gl.getUniformLocation(program,'eye'),aspect=gl.getUniformLocation(program,'aspect');
  let frame=0,start=0;
- const draw=(now:number)=>{if(!start)start=now;const z=4+((now-start)/1000*2.5)%150;const e:V=[road(z),height(road(z),z)+3.3,z];const target:V=[road(z+15),height(road(z+15),z+15)+1,z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(view,false,new Float32Array([right[0],up[0],back[0],0,right[1],up[1],back[1],0,right[2],up[2],back[2],0,-dot(right,e),-dot(up,e),-dot(back,e),1]));gl.uniform3fv(eye,e);gl.uniform1f(aspect,w/h);gl.drawArrays(gl.TRIANGLES,0,data.length/9);frame=requestAnimationFrame(draw);};
+ const draw=(now:number)=>{if(!start)start=now;const z=preview?14:4+((now-start)/1000*2.5)%150;const e:V=[road(z),height(road(z),z)+3.3,z];const target:V=[road(z+15),height(road(z+15),z+15)+1,z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(view,false,new Float32Array([right[0],up[0],back[0],0,right[1],up[1],back[1],0,right[2],up[2],back[2],0,-dot(right,e),-dot(up,e),-dot(back,e),1]));gl.uniform3fv(eye,e);gl.uniform1f(aspect,w/h);gl.drawArrays(gl.TRIANGLES,0,data.length/9);if(!preview)frame=requestAnimationFrame(draw);};
  frame=requestAnimationFrame(draw);return()=>{cancelAnimationFrame(frame);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);};
- },[]);
- useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onExit();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[onExit]);
- return <canvas ref={ref} aria-label="Green Valley environment" style={{position:'fixed',inset:0,width:'100%',height:'100%',zIndex:1000,display:'block',background:'#78bfe8'}} onDoubleClick={onExit}/>;
+ },[world,preview]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(!preview&&e.key==='Escape')onExit();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[onExit,preview]);
+ return <canvas ref={ref} aria-label={forest?'Whispering Forest environment':'Green Valley environment'} style={preview?{width:'100%',height:'100%',display:'block'}:{position:'fixed',inset:0,width:'100%',height:'100%',zIndex:1000,display:'block',background:'#78bfe8'}} onDoubleClick={preview?undefined:onExit}/>;
 }
