@@ -28,6 +28,8 @@ export function App() {
  const [installEvent,setInstallEvent]=useState<InstallEvent|null>(null);
  const [standalone,setStandalone]=useState(()=>matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & {standalone?:boolean}).standalone));
  const [online,setOnline]=useState(navigator.onLine);
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const ar=prefs.locale==='ar';
  const {needRefresh:[needRefresh], updateServiceWorker}=useRegisterSW();
  const t=copy(prefs.locale);
  useEffect(()=>{savePreferences(prefs);document.documentElement.lang=prefs.locale;document.documentElement.dir=prefs.locale==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=prefs.theme;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',themes.find(x=>x.id===prefs.theme)!.colors[0]);},[prefs]);
@@ -36,8 +38,11 @@ export function App() {
   const onInstall=(e:Event)=>{e.preventDefault();setInstallEvent(e as InstallEvent);};
   const installed=()=>{setStandalone(true);setInstallEvent(null);setPanel(null);};
   const updateOnline=()=>setOnline(navigator.onLine);
+  const display=matchMedia('(display-mode: standalone)');
+  const displayChanged=()=>setStandalone(display.matches||Boolean((navigator as Navigator & {standalone?:boolean}).standalone));
+  display.addEventListener('change',displayChanged);
   window.addEventListener('hashchange', route);window.addEventListener('beforeinstallprompt',onInstall);window.addEventListener('appinstalled',installed);window.addEventListener('online',updateOnline);window.addEventListener('offline',updateOnline);
-  return()=>{window.removeEventListener('hashchange',route);window.removeEventListener('beforeinstallprompt',onInstall);window.removeEventListener('appinstalled',installed);window.removeEventListener('online',updateOnline);window.removeEventListener('offline',updateOnline);};
+  return()=>{display.removeEventListener('change',displayChanged);window.removeEventListener('hashchange',route);window.removeEventListener('beforeinstallprompt',onInstall);window.removeEventListener('appinstalled',installed);window.removeEventListener('online',updateOnline);window.removeEventListener('offline',updateOnline);};
  },[]);
  const navigate=(next:Page)=>{if(next!==page){location.hash=next;setPage(next);setFilter('allGames');window.scrollTo(0,0);}};
  const changeTheme=(theme:Theme)=>setPrefs(prev=>({...prev,theme}));
@@ -59,6 +64,7 @@ export function App() {
    <main className="content" id="main">
     {needRefresh&&<div className="update-banner" role="status">{t.update}<button className="text-button" onClick={()=>void updateServiceWorker(true)}>{t.reload}</button></div>}
     {page==='home'&&<>
+      {!standalone&&<section className="daily-card surface"><span className="daily-icon"><ArrowDownToLine size={26}/></span><div><h2>{ar?'ثبّت YuMes Play':'Install YuMes Play'}</h2><p>{ar?'افتح التطبيق من الشاشة الرئيسية والعب بدون إنترنت بعد تحميله.':'Launch from your home screen and use the app offline after loading.'}</p></div><button className="text-button" onClick={install}>{t.install}</button></section>}
       <section className="hero">
        <div className="hero-visual" aria-hidden="true"/>
        <div className="hero-copy"><div className="hero-kicker"><Sparkles size={17}/>{t.tagline}</div><h1>{t.hero}</h1><p>{t.heroSub}</p><button className="primary-button" onClick={()=>navigate('games')}>{t.explore}<ArrowRight size={20} className="direction-icon"/></button></div>
@@ -79,6 +85,6 @@ export function App() {
   {navItems(true)}
   {selected&&<Modal title={selected.title} closeLabel={t.close} onClose={()=>setSelected(null)}><GameArt category={selected.category}/><p className="modal-game-description">{selected.description[prefs.locale]}</p><div className="game-status"><i/>{t.inDevelopment}</div><p>{t.detailSub}</p><button className="primary-button full-button" onClick={()=>toggleSaved(selected.id)}><Bookmark size={19} fill={prefs.saved.includes(selected.id)?'currentColor':'none'}/>{prefs.saved.includes(selected.id)?t.unsaveGame:t.watch}</button></Modal>}
   {panel==='themes'&&<Modal title={t.theme} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.themeSub}</p><ThemePicker theme={prefs.theme} locale={prefs.locale} t={t} onChange={changeTheme}/><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
-  {panel==='install'&&<Modal title={t.installTitle} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.installSub}</p><p>{t.installHelp}</p><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
+  {panel==='install'&&<Modal title={t.installTitle} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.installSub}</p><p>{ios?(ar?'افتح الموقع في Safari، واضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية.':'Open in Safari, tap Share, then Add to Home Screen.'):(ar?'افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية إذا كان الخيار متاحًا.':'Open your browser menu and choose Install app or Add to Home screen if available.')}</p><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
  </div>;
 }
