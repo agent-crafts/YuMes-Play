@@ -1,55 +1,123 @@
 name: Build and deploy YuMes Play
-
 on:
   pull_request:
     branches: [main]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: yumes-play-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.event.pull_request.number) || 'pages-publish' }}
+  cancel-in-progress: false
 jobs:
   build:
-    name: Build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Type-check and production build
-        run: npm run build
-      - name: Verify PWA output
-        run: |
-          test -f dist/index.html
-          test -f dist/manifest.webmanifest
-          test -f dist/sw.js
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
-
-  deploy:
-    name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+      - run: npm ci
+      - run: npm run build
+  inventory:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          matrix=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" | jq -sc --arg repo "$REPO" '[.[][] | select(.head.repo.full_name == $repo) | {number,sha:.head.sha}]')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  production:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: test -f dist/index.html && test -f dist/manifest.webmanifest && test -f dist/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production
+          path: dist
+  previews:
+    needs: inventory
+    if: needs.inventory.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.inventory.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.pr.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Namespace preview storage
+        env:
+          PR: ${{ matrix.pr.number }}
+        run: |
+          find src -type f -name '*.ts' -exec sed -i "s/yumes.preferences.v1/yumes.preview.$PR.preferences.v1/g; s/yumes.progress.v1/yumes.preview.$PR.progress.v1/g" {} +
+      - run: npm ci
+      - run: npm run build
+      - run: test -f dist/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-pr-${{ matrix.pr.number }}
+          path: dist
+  assemble:
+    needs: [production, inventory, previews]
+    if: always() && needs.production.result == 'success' && needs.inventory.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Assemble site
+        run: |
+          mkdir -p site/previews
+          cp -a artifacts/production/. site/
+          for dir in artifacts/preview-pr-*; do
+            [ -d "$dir" ] || continue
+            name=$(basename "$dir")
+            mkdir -p "site/previews/${name#preview-}"
+            cp -a "$dir/." "site/previews/${name#preview-}/"
+          done
+          printf 'Production and successful same-repository PR previews\n' >> "$GITHUB_STEP_SUMMARY"
+          for dir in site/previews/pr-*; do
+            [ -d "$dir" ] || continue
+            printf -- '- https://agent-crafts.github.io/YuMes-Play/previews/%s/\n' "$(basename "$dir")" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: assemble
+    if: always() && needs.assemble.result == 'success'
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: write
@@ -58,8 +126,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Deploy
-        id: deployment
+      - uses: actions/configure-pages@v5
+      - id: deployment
         uses: actions/deploy-pages@v4
