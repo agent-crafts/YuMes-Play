@@ -3,7 +3,7 @@ import {WIDTH,GROUND,ledges,shards,foes,checkpoints,BOSS_X,EXIT_X,ARENA_START,AR
 import {ForestAudio} from './audio';
 import {createAnimations,preloadAnimations,attackFrame,type MeskState} from './animation';
 type Enemy={sprite:Phaser.GameObjects.Sprite;x:number;range:number;hp:number;nextHit:number;boss:boolean;hitUntil?:number;dead?:boolean;bar?:Phaser.GameObjects.Graphics};
-export type Hooks={keys:Set<Input>;audio:ForestAudio;update:(s:Snapshot)=>void;finish:(r:Result)=>void;ready:()=>void;attemptId:string;ar:boolean};
+export type Hooks={keys:Set<Input>;pauseState:{paused:boolean};audio:ForestAudio;update:(s:Snapshot)=>void;finish:(r:Result)=>void;ready:()=>void;attemptId:string;ar:boolean};
 const H=540;
 export function launch(parent:HTMLElement,hooks:Hooks){
  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -117,7 +117,7 @@ export function launch(parent:HTMLElement,hooks:Hooks){
   restore(time:number){this.dyingUntil=0;this.hp=5;this.invulnerable=time+1000;this.actionUntil=0;this.nextAttack=time;this.attackHit=false;this.wasGrounded=false;this.graceUntil=time+1200;this.bossStarted=false;this.bossAttack=0;this.snagHits.clear();const cp=checkpoints[this.checkpoint-1];this.player.setPosition(cp?.x??105,(cp?.y??GROUND)-75).setVelocity(0,0);(this.player.body as Phaser.Physics.Arcade.Body).allowGravity=true;this.playState('idle');this.syncActor();this.cameras.main.flash(250,30,65,48,false);this.publish();if(this.deaths>=5)this.finish(false);}
   finish(success:boolean){if(this.ended)return;this.ended=true;this.physics.pause();this.player.setVelocity(0,0);if(success)hooks.audio.effect('win');const stars=success?(this.deaths===0&&this.collected===shards.length?3:this.deaths<=2&&this.collected>=7?2:1):0;hooks.finish({gameId:'yumes-adventure',levelId:1,attemptId:hooks.attemptId,success,score:success?500+this.collected*50+this.kills*40+stars*100:0,stars,shards:this.collected,deaths:this.deaths,seconds:Math.floor(this.elapsed/1000)});}
   update(time:number,delta:number){
-   if(!this.player||this.ended)return;this.elapsed+=delta;const p=this.player,b=p.body as Phaser.Physics.Arcade.Body,k=hooks.keys;
+   if(!this.player||this.ended)return;if(hooks.pauseState.paused){this.physics.pause();this.player.setVelocity(0,0);return;}if(this.physics.world.isPaused)this.physics.resume();this.elapsed+=delta;const p=this.player,b=p.body as Phaser.Physics.Arcade.Body,k=hooks.keys;
    if(this.dyingUntil){if(time>=this.dyingUntil)this.restore(time);return;}
    const grounded=b.blocked.down||b.touching.down;if(grounded)this.lastGround=time;
    if(!this.bossStarted&&this.bossHP>0&&p.x>=ARENA_START){this.bossStarted=true;k.delete('left');k.delete('right');}

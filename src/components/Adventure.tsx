@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Pause,Play,RotateCcw,Volume2,VolumeX,Heart,Leaf,Flag,Star} from 'lucide-react';
 import {ForestAudio} from '../games/adventure/audio';
 import type {Input,Snapshot,Result} from '../games/adventure/level';
@@ -7,6 +7,8 @@ import './adventure.css';
 const initial:Snapshot={hp:5,shards:0,enemies:0,boss:8,checkpoint:0,deaths:0,phase:'forest',x:105,time:0};
 export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
  const root=useRef<HTMLDivElement>(null), input=useRef(new Set<Input>()), audio=useRef<ForestAudio|null>(null), game=useRef<import('phaser').Game|null>(null);
+ const pauseState=useRef({paused:false});
+ const swallowClickUntil=useRef(0);
  const touch=useRef(new Map<number,{x:number;y:number;moved:boolean;axis?:'horizontal'|'vertical';direction?:Input;timer:number}>());
  const pulses=useRef(new Map<Input,number>());
  const clearControls=()=>{for(const p of touch.current.values())window.clearTimeout(p.timer);touch.current.clear();for(const timer of pulses.current.values())window.clearTimeout(timer);pulses.current.clear();input.current.clear();};
@@ -35,12 +37,12 @@ export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
  useEffect(()=>{if(!cheer)return;const timer=window.setTimeout(()=>setCheer(''),3500);return()=>window.clearTimeout(timer);},[cheer]);
  useEffect(()=>{
   let disposed=false;const sound=new ForestAudio();audio.current=sound;let instance:import('phaser').Game|undefined;
-  setReady(false);setPaused(false);setExit(false);setResult(null);setError(false);setState(initial);clearControls();
+  setReady(false);setPaused(false);setExit(false);setResult(null);setError(false);setState(initial);swallowClickUntil.current=0;clearControls();
   const attemptId=globalThis.crypto?.randomUUID?.()??String(Date.now())+'-'+attempt;
-  void import('../games/adventure/scene').then(({launch})=>{if(disposed||!root.current)return;instance=launch(root.current,{keys:input.current,audio:sound,ar,attemptId,ready:()=>{if(!disposed)setReady(true);},update:s=>{if(!disposed)setState(s);},finish:r=>{if(disposed)return;input.current.clear();if(r.success)saveResult(r.gameId,r.levelId,{score:r.score,stars:r.stars,shards:r.shards});setResult(r);}});game.current=instance;}).catch(()=>{if(!disposed)setError(true);});
+  void import('../games/adventure/scene').then(({launch})=>{if(disposed||!root.current)return;instance=launch(root.current,{keys:input.current,pauseState:pauseState.current,audio:sound,ar,attemptId,ready:()=>{if(!disposed)setReady(true);},update:s=>{if(!disposed)setState(s);},finish:r=>{if(disposed)return;input.current.clear();if(r.success)saveResult(r.gameId,r.levelId,{score:r.score,stars:r.stars,shards:r.shards});setResult(r);}});game.current=instance;}).catch(()=>{if(!disposed)setError(true);});
   return()=>{disposed=true;clearControls();instance?.destroy(true);game.current=null;sound.destroy();audio.current=null;};
  },[attempt,ar]);
- useEffect(()=>{const sound=audio.current;if(!sound)return;sound.muted=muted;if(paused||result||exit||muted)sound.pause();else if(ready)sound.start();if(paused||exit||result){clearControls();game.current?.scene.pause('forest');}else if(ready)game.current?.scene.resume('forest');},[paused,exit,result,muted,ready]);
+ useLayoutEffect(()=>{pauseState.current.paused=paused||exit||!!result;const sound=audio.current;if(!sound)return;sound.muted=muted;if(paused||result||exit||muted)sound.pause();else if(ready)sound.start();if(paused||exit||result){clearControls();game.current?.scene.pause('forest');}else if(ready)game.current?.scene.resume('forest');},[paused,exit,result,muted,ready]);
  useEffect(()=>{
   const mapping:Record<string,Input>={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',w:'jump',' ':'jump',x:'attack',j:'attack',ArrowDown:'slide',s:'slide'};
   const down=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setPaused(true);return;}const key=mapping[e.key];if(key){if(!unlocked.current){unlocked.current=true;if(cheer)speak(cheer);}e.preventDefault();if(!paused&&!exit&&!result){input.current.add(key);if(!muted)audio.current?.start();}}};
@@ -49,9 +51,9 @@ export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
   window.addEventListener('keydown',down,true);window.addEventListener('keyup',up);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);
   return()=>{window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);};
  },[paused,exit,result,muted,cheer]);
- const release=(e:React.PointerEvent<HTMLDivElement>,cancel=false)=>{const p=touch.current.get(e.pointerId);if(!p)return;window.clearTimeout(p.timer);touch.current.delete(e.pointerId);if(p.direction&&!Array.from(touch.current.values()).some(g=>g.direction===p.direction))input.current.delete(p.direction);if(!cancel&&!p.moved&&!paused)pulse('attack');};
+ const release=(e:React.PointerEvent<HTMLDivElement>,cancel=false)=>{const p=touch.current.get(e.pointerId);if(!p){if(swallowClickUntil.current===Infinity){swallowClickUntil.current=Date.now()+500;if(!cancel)e.preventDefault();}return;}window.clearTimeout(p.timer);touch.current.delete(e.pointerId);if(p.direction&&!Array.from(touch.current.values()).some(g=>g.direction===p.direction))input.current.delete(p.direction);if(!cancel&&!p.moved&&!paused)pulse('attack');};
  const gestureDown=(e:React.PointerEvent<HTMLDivElement>)=>{if(!ready||paused||exit||result)return;if(!unlocked.current){unlocked.current=true;if(cheer)speak(cheer);}e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
-  const id=e.pointerId;const timer=window.setTimeout(()=>{const p=touch.current.get(id);if(p&&!p.moved){p.moved=true;clearControls();setPaused(true);}},450);
+  const id=e.pointerId;const timer=window.setTimeout(()=>{const p=touch.current.get(id);if(p&&!p.moved){p.moved=true;swallowClickUntil.current=Infinity;pauseState.current.paused=true;clearControls();game.current?.scene.pause('forest');setPaused(true);}},450);
   touch.current.set(id,{x:e.clientX,y:e.clientY,moved:false,timer});if(!muted)audio.current?.start();};
  const gestureMove=(e:React.PointerEvent<HTMLDivElement>)=>{const p=touch.current.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
   if(Math.hypot(dx,dy)>12){p.moved=true;window.clearTimeout(p.timer);}
@@ -59,7 +61,7 @@ export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
   if(p.axis==='horizontal'&&state.phase==='boss'){const dir:Input|undefined=Math.abs(dx)<14?undefined:dx>0?'right':'left';if(p.direction&&p.direction!==dir)input.current.delete(p.direction);p.direction=dir;if(dir)input.current.add(dir);}
  };
  const restart=()=>setAttempt(a=>a+1);
- return <section className="adventure" aria-label={t('YuMes Adventure game','لعبة مغامرة YuMes')}>
+ return <section className="adventure" onClickCapture={e=>{if(Date.now()<swallowClickUntil.current){e.preventDefault();e.stopPropagation();}}} aria-label={t('YuMes Adventure game','لعبة مغامرة YuMes')}>
  <header className="adventure-top"><div><span className="adventure-eyebrow">{t('EMERALD FOREST • LEVEL 01','غابة الزمرد • المستوى ١')}</span><h2>{t('The Emerald Awakening','صحوة الزمرد')}</h2></div><div className="adventure-actions"><button aria-label={t('Sound','الصوت')} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX/>:<Volume2/>}</button><button aria-label={t('Pause','إيقاف مؤقت')} onClick={()=>setPaused(p=>!p)} disabled={!!result}>{paused?<Play/>:<Pause/>}</button><button aria-label={t('Exit level','خروج من المستوى')} onClick={()=>result?onExit():setExit(true)}>×</button></div></header>
  <div className="adventure-hud" dir="ltr" data-position={state.x} data-checkpoint={state.checkpoint} data-boss={state.boss} data-phase={state.phase} data-health={state.hp}><span className="hearts" aria-label={state.hp+' health'}>{Array.from({length:5},(_,i)=><Heart key={i} size={19} fill={i<state.hp?'#fa9d85':'none'} color={i<state.hp?'#fa9d85':'#52685d'}/>)}</span><span><Leaf size={17}/>{state.shards}/10</span><span><Flag size={16}/>{state.checkpoint}/2</span><span>{Math.floor(state.time/60)}:{String(state.time%60).padStart(2,'0')}</span></div>
  <div className="adventure-meter"><i style={{width:Math.min(100,state.x/5700*100)+'%'}}/></div>
