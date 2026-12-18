@@ -7,6 +7,7 @@ import { loadPreferences, savePreferences } from '../core/preferences';
 import { themes, type Theme } from '../core/themes';
 import { NeonRush } from '../games/neon-rush/NeonRush';
 import { Brand } from '../components/Brand';
+import { GameProfile } from '../components/GameProfile';
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
@@ -26,6 +27,10 @@ export function App() {
  const [page,setPage]=useState<Page>(getPage);
  const [filter,setFilter]=useState<Filter>('allGames');
  const [selected,setSelected]=useState<Game|null>(null);
+ const [gameRoute,setGameRoute]=useState(location.hash);
+ const rush=games.find(g=>g.id==='neon-rush');
+ const openGame=(game:Game)=>{if(game.id==='neon-rush'){location.hash='game/neon-rush';setGameRoute('#game/neon-rush');window.scrollTo(0,0);}else setSelected(game);};
+ const goGame=(route:string)=>{location.hash=route;setGameRoute('#'+route);window.scrollTo(0,0);};
  const [panel,setPanel]=useState<'install'|'themes'|null>(null);
  const [installEvent,setInstallEvent]=useState<InstallEvent|null>(null);
  const [standalone,setStandalone]=useState(()=>matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & {standalone?:boolean}).standalone));
@@ -36,7 +41,7 @@ export function App() {
  const t=copy(prefs.locale);
  useEffect(()=>{savePreferences(prefs);document.documentElement.lang=prefs.locale;document.documentElement.dir=prefs.locale==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=prefs.theme;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',themes.find(x=>x.id===prefs.theme)!.colors[0]);},[prefs]);
  useEffect(()=>{
-  const route=()=>{setPage(getPage());setFilter('allGames');window.scrollTo(0,0);};
+  const route=()=>{setGameRoute(location.hash);setPage(getPage());setFilter('allGames');window.scrollTo(0,0);};
   const onInstall=(e:Event)=>{e.preventDefault();setInstallEvent(e as InstallEvent);};
   const installed=()=>{setStandalone(true);setInstallEvent(null);setPanel(null);};
   const updateOnline=()=>setOnline(navigator.onLine);
@@ -51,10 +56,11 @@ export function App() {
  const toggleSaved=(id:string)=>setPrefs(prev=>({...prev,saved:prev.saved.includes(id)?prev.saved.filter(x=>x!==id):[...prev.saved,id]}));
  const toggleLanguage=()=>setPrefs(prev=>({...prev,locale:prev.locale==='en'?'ar':'en'}));
  const install=async()=>{if(installEvent){try{await installEvent.prompt();const result=await installEvent.userChoice;if(result.outcome==='accepted')setPanel(null);}catch{setPanel('install');}finally{setInstallEvent(null);}}else setPanel('install');};
- const gameGrid=(list:Game[]) => <div className="game-grid">{list.map(game=><GameCard key={game.id} game={game} t={t} saved={prefs.saved.includes(game.id)} onSave={()=>toggleSaved(game.id)} onOpen={()=>setSelected(game)}/>)}</div>;
+ const gameGrid=(list:Game[]) => <div className="game-grid">{list.map(game=><GameCard key={game.id} game={game} t={t} saved={prefs.saved.includes(game.id)} onSave={()=>toggleSaved(game.id)} onOpen={()=>openGame(game)}/>)}</div>;
  const shown=games.filter(g=>filter==='allGames'||(filter==='saved'?prefs.saved.includes(g.id):g.category===filter));
  const navItems=(mobile:boolean)=><nav className={mobile?'bottom-nav':'desktop-nav'} aria-label={t.mainNav}>{nav.map(({id,icon:Icon})=><button key={id} className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={22}/><span>{t[id]}</span>{!mobile&&page===id&&<i/>}</button>)}</nav>;
- if(selected?.id==='neon-rush') return <NeonRush ar={ar} onExit={()=>setSelected(null)}/>;
+ if(gameRoute==='#game/neon-rush/play') return <NeonRush ar={ar} onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush'&&rush) return <GameProfile game={rush} ar={ar} saved={prefs.saved.includes(rush.id)} onSave={()=>toggleSaved(rush.id)} onBack={()=>goGame('games')} onPlay={()=>goGame('game/neon-rush/play')}/>;
  return <div className="app-shell">
   <aside className="sidebar"><button className="brand-button" onClick={()=>navigate('home')}><Brand/></button>{navItems(false)}<div className="sidebar-bottom"><button className="side-action" onClick={()=>setPanel('themes')}><Palette size={19}/>{t.theme}</button>{!standalone&&<button className="side-action" onClick={install}><ArrowDownToLine size={19}/>{t.install}</button>}<span className="side-tagline">{t.tagline}</span></div></aside>
   <div className="main-shell">
@@ -81,7 +87,7 @@ export function App() {
       <section className="daily-card surface"><span className="daily-icon"><Trophy size={28}/></span><div><h2>{t.daily}</h2><p>{t.dailySub}</p></div><LockKeyhole size={19} className="muted"/></section>
     </>}
     {page==='games'&&<section className="page-section"><h1>{t.gameLibrary}</h1><p className="page-subtitle">{t.librarySub}</p><div className="filters" aria-label={t.gameLibrary}>{(['allGames','arcade','memory','reflex','saved'] as const).map(f=><button key={f} aria-pressed={filter===f} className={'chip '+(filter===f?'selected':'')} onClick={()=>setFilter(f)}>{f==='saved'&&<Bookmark size={16}/>} {t[f]}</button>)}</div>{shown.length?gameGrid(shown):<div className="empty-state surface"><Bookmark size={34}/><h2>{filter==='saved'?t.noSaved:t.noResults}</h2><p>{filter==='saved'?t.savedSub:''}</p><button className="primary-button" onClick={()=>setFilter('allGames')}>{t.goLibrary}</button></div>}</section>}
-    {page==='journey'&&<section className="page-section"><h1>{t.journeyTitle}</h1><p className="page-subtitle">{ar?'رحلتك المستقلة في كل لعبة':'Your own adventure in every game'}</p><Journey ar={ar} onOpen={setSelected}/></section>}
+    {page==='journey'&&<section className="page-section"><h1>{t.journeyTitle}</h1><p className="page-subtitle">{ar?'رحلتك المستقلة في كل لعبة':'Your own adventure in every game'}</p><Journey ar={ar} onOpen={openGame}/></section>}
     {page==='profile'&&<section className="page-section"><h1>{t.profileTitle}</h1><p className="page-subtitle">{t.local}</p><div className="profile-card surface"><div className="profile-avatar"><CircleUserRound size={46}/></div><h2>{t.guest}</h2><div className="profile-stats"><div><strong>1</strong><span>{t.level}</span></div><div><strong>0</strong><span>{t.xp}</span></div><div><strong>0</strong><span>{t.coins}</span></div></div></div><div className="settings-card surface"><SectionHeading title={t.settings}/><button className="setting-row" onClick={toggleLanguage}><Globe2 size={22}/><span>{t.language}</span><strong>{prefs.locale==='ar'?'العربية':'English'}</strong></button><button className="setting-row" onClick={()=>setPanel('themes')}><Palette size={22}/><span>{t.theme}</span><strong>{themes.find(x=>x.id===prefs.theme)?.name}</strong></button>{!standalone&&<button className="setting-row" onClick={install}><ArrowDownToLine size={22}/><span>{t.install}</span><ChevronRight size={18}/></button>}</div><div className="daily-card surface"><span className="daily-icon"><Trophy size={26}/></span><div><h2>{t.achievements}</h2><p>{t.achievementsSub}</p></div></div></section>}
    </main>
   </div>
