@@ -157,7 +157,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
    if(p.y>H+100)this.respawn(time);
    const open=this.bossHP===0&&(levelId!==3||this.collected>=3);(this.portal.list[0] as Phaser.GameObjects.Ellipse).setFillStyle(open?0xc7ff8b:0x22574b,open?.86:.62);
    if(p.x>EXIT_X-65&&p.y>260&&open)this.finish(true);
-   this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'دوسي على زر الحركة يا مسك':'Hold the move button'):p.x>EXIT_X-180&&!open?(levelId===3?(hooks.ar?'اجمع ٣ جواهر':'Collect 3 gems'):(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first')):'');
+   this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'':''):p.x>EXIT_X-180&&!open?(levelId===3?(hooks.ar?'اجمع ٣ جواهر':'Collect 3 gems'):(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first')):'');
    if(time-this.lastPublish>110){this.lastPublish=time;this.publish();}
   }
  }
