@@ -7,6 +7,7 @@ on:
     types: [opened, synchronize, reopened, closed, ready_for_review]
   push:
     branches: [main]
+  # Manual publishing also rebuilds all open same-repository previews.
   workflow_dispatch:
 permissions:
   contents: read
