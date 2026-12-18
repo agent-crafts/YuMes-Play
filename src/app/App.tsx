@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowDownToLine, Bookmark, ChevronRight, CircleUserRound, Coins, Gamepad2, Globe2, House, Layers3, LockKeyhole, Palette, Sparkles, Trophy, WifiOff, Zap } from 'lucide-react';
+import { ArrowRight, ArrowDownToLine, Bookmark, ChevronRight, CircleUserRound, Coins, Gamepad2, Globe2, House, Route, LockKeyhole, Palette, Sparkles, Trophy, WifiOff, Zap } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
@@ -12,7 +12,7 @@ import { Modal } from '../components/Modal';
 import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
 
-const nav = [{id:'home', icon:House},{id:'games', icon:Gamepad2},{id:'journey', icon:Layers3},{id:'profile', icon:CircleUserRound}] as const;
+const nav = [{id:'home', icon:House},{id:'games', icon:Gamepad2},{id:'journey', icon:Route},{id:'profile', icon:CircleUserRound}] as const;
 type Page = typeof nav[number]['id'];
 type Filter = 'allGames' | 'saved' | GameCategory;
 type InstallEvent = Event & {prompt:()=>Promise<unknown>; userChoice:Promise<{outcome:string}>};
