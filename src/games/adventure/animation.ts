@@ -5,12 +5,12 @@ import Phaser from 'phaser';
  */
 export const CELL=256;
 export const attackFrame=4; // one-based Phaser AnimationFrame index
-export type MeskState='idle'|'run'|'jump'|'fall'|'land'|'attack'|'hurt'|'death';
+export type MeskState='idle'|'run'|'jump'|'fall'|'land'|'slide'|'attack'|'hurt'|'death';
 const clip=(key:string,texture:string,frames:number[],frameRate:number,repeat=0)=>({
  key,frames:frames.map(frame=>({key:texture,frame})),frameRate,repeat
 });
 export function preloadAnimations(scene:Phaser.Scene,root:string){
- for(const name of ['locomotion','air','attack','guardian'])scene.load.spritesheet('anim-'+name,root+'anim-'+name+'.webp',{frameWidth:CELL,frameHeight:CELL});
+ for(const name of ['locomotion','air','attack','guardian','slide'])scene.load.spritesheet('anim-'+name,root+'anim-'+name+'.webp',{frameWidth:CELL,frameHeight:CELL});
 }
 export function createAnimations(scene:Phaser.Scene){
  const clips=[
@@ -19,6 +19,7 @@ export function createAnimations(scene:Phaser.Scene){
   clip('mesk-jump','anim-air',[0,1,2],10),
   clip('mesk-fall','anim-air',[2,3,2,3],6,-1),
   clip('mesk-land','anim-air',[4,5],14),
+  clip('mesk-slide','anim-slide',[0,1,2,2,2,3],9),
   clip('mesk-attack','anim-attack',[0,1,2,3,4,5,6],18),
   clip('mesk-hurt','anim-air',[6,5],10),
   clip('mesk-death','anim-air',[6,4,7],9),

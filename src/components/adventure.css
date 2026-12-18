@@ -17,3 +17,6 @@
 .gesture-surface{position:absolute;inset:0;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .game-overlay{z-index:4}.adventure .game-result{max-width:340px}
 @media(pointer:coarse),(max-width:650px){.adventure .gesture-guide{display:block}.adventure .keyboard-guide{display:none}}
+
+.mesk-cheer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 114px);left:50%;transform:translateX(-50%);max-width:85%;width:max-content;padding:7px 14px;border-radius:16px;background:#13231de8;color:#e8ffd8;border:1px solid #71974a;font-size:clamp(12px,2.5vw,15px);font-weight:600;text-align:center;pointer-events:none;z-index:2}
+@media(max-height:450px) and (orientation:landscape){.mesk-cheer{top:106px;padding:4px 10px;font-size:12px}.adventure .adventure-objective{bottom:25px;padding:4px}.adventure .gesture-guide,.adventure .keyboard-guide{bottom:5px;font-size:10px}}
