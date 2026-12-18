@@ -1,32 +1,53 @@
+/* Core identity adapted from YuMes-Prototype/assets/css/site.css. */
 :root {
-  font-family: Arial, Helvetica, sans-serif; color-scheme: dark;
-  --bg: #10101b; --surface: #181827; --surface-alt: #222136; --border: #2c2b40; --text: #f6f4ff; --muted: #a4a3bd; --accent: #a78bfa; --accent-strong: #8b5cf6; --accent-ink: #131024; --accent-soft: #292145; --secondary: #37e5df; --gold: #fbc86b; --shadow: 0 12px 30px #0002; --radius: 22px; --hero-bg: #251747; --hero-filter: none;
+  --brand-forest: #13231d;
+  --brand-ink: #192923;
+  --brand-green: #256e4b;
+  --brand-lime: #ceef90;
+  --brand-paper: #f5f7f2;
+  --brand-muted: #61726b;
+  --brand-line: #dce3dc;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  --display-font: Consolas, 'Courier New', monospace;
+  --radius: 12px;
+  --control-radius: 8px;
+  --hero-bg: #193b2a;
+  --hero-overlay: #13231d;
+  --hero-button: var(--brand-lime);
+  --hero-button-ink: var(--brand-ink);
+  --hero-filter: none;
+  --focus: #dfab36;
+  --nav-bg: var(--brand-forest);
+  --nav-text: #c0cec5;
+  --nav-border: #35473d;
+  --nav-hover: #203128;
+  --nav-active: var(--brand-lime);
+  --nav-active-ink: var(--brand-ink);
+  color-scheme: dark;
+  --bg: var(--brand-forest); --surface: #1c3026; --surface-alt: #263d30;
+  --border: #354e3e; --text: #f5f7f2; --muted: #b2c4b6;
+  --accent: var(--brand-lime); --accent-strong: var(--brand-lime); --accent-ink: var(--brand-ink);
+  --accent-soft: #2d4733; --secondary: #a8d8b8; --gold: #f3ce7c;
+  --shadow: 0 3px 0 #0b1811;
   background: var(--bg); color: var(--text);
 }
-:root[data-theme="solar"] {
+:root[data-theme="light"] {
   color-scheme: light;
-  --bg: #fff7e9; --surface: #fffcf4; --surface-alt: #fbeadf; --border: #e7d7c9; --text: #39263a; --muted: #776371; --accent: #bc394d; --accent-strong: #c94050; --accent-ink: #fff; --accent-soft: #ffe1d6; --secondary: #067f83; --gold: #a35c00; --shadow: 0 12px 30px #8d564612; --radius: 28px; --hero-bg: #5b263e; --hero-filter: hue-rotate(65deg) saturate(1.15);
-}
-:root[data-theme="pixel"] {
-  --bg: #10180e; --surface: #152014; --surface-alt: #1f2b18; --border: #35442a; --text: #f0f8e6; --muted: #a6b69b; --accent: #d4ff62; --accent-strong: #c5f74b; --accent-ink: #10180e; --accent-soft: #27371a; --secondary: #83e8ab; --gold: #ffcf70; --shadow: 4px 4px 0 #0005; --radius: 7px; --hero-bg: #152b13; --hero-filter: hue-rotate(180deg) saturate(.92);
-  font-family: 'Courier New', monospace;
-}
-:root[data-theme="ocean"] {
-  --bg: #071b31; --surface: #0c233d; --surface-alt: #12304c; --border: #214461; --text: #ecfaff; --muted: #a2c1d4; --accent: #38bdf8; --accent-strong: #48c5f9; --accent-ink: #042137; --accent-soft: #113d59; --secondary: #75f4c7; --gold: #ffda81; --shadow: 0 12px 30px #00102755; --radius: 15px; --hero-bg: #102d54; --hero-filter: hue-rotate(-43deg);
+  --bg: var(--brand-paper); --surface: #fff; --surface-alt: #e9efe5;
+  --border: var(--brand-line); --text: var(--brand-ink); --muted: var(--brand-muted);
+  --accent: var(--brand-green); --accent-strong: var(--brand-green); --accent-ink: #fff;
+  --accent-soft: #e8f1da; --secondary: var(--brand-green); --gold: #946319;
+  --shadow: 0 3px 0 #dce3dc;
 }
 * {box-sizing:border-box}
 html {min-width:320px;scroll-behavior:smooth}
 body {margin:0;min-height:100dvh}
-button {font:inherit;cursor:pointer;color:inherit; border:0;background:none;touch-action:manipulation}
-button:focus-visible {outline:2px solid var(--secondary);outline-offset:3px}
+button {font:inherit;cursor:pointer;color:inherit;border:0;background:none;touch-action:manipulation}
+button:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
 button:disabled {opacity:.55;cursor:not-allowed}
 h1,h2,h3,p {margin:0}
 img {max-width:100%;display:block}
 button, a {-webkit-tap-highlight-color:transparent}
-[dir=rtl] {font-family: Tahoma, Arial, sans-serif}
+[dir=rtl] {font-family: Tahoma, Arial, sans-serif; --display-font: Tahoma, Arial, sans-serif}
 [dir=rtl] .direction-icon {transform:scaleX(-1)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-:root { --hero-button: #b5a0ff; --hero-button-ink: #1b1035; }
-:root[data-theme="solar"] { --hero-button: #ffb1a4; --hero-button-ink: #4d1828; }
-:root[data-theme="pixel"] { --hero-button: #d4ff62; --hero-button-ink: #18230d; }
-:root[data-theme="ocean"] { --hero-button: #75dbff; --hero-button-ink: #06243a; }

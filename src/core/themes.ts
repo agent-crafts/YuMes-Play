@@ -1,8 +1,12 @@
+/** Shared YuMes brand palette, sourced from YuMes-Prototype/assets/css/site.css. */
+export const brand = {
+  forest: '#13231d', ink: '#192923', green: '#256e4b',
+  lime: '#ceef90', paper: '#f5f7f2', muted: '#61726b', line: '#dce3dc',
+} as const;
+
 export const themes = [
-  { id: 'midnight', name: 'Midnight Neon', ar: 'نيون ليلي', colors: ['#10101b','#a78bfa','#37e5df'], mood: {en:'Electric purple, dark and cinematic.',ar:'بنفسجي وسماوي بتجربة ألعاب سينمائية.'} },
-  { id: 'solar', name: 'Solar Pop', ar: 'ألوان شمسية', colors: ['#fff7e9','#ec4d5b','#ffca63'], mood: {en:'Bright, inviting, warm and playful.',ar:'فاتح ومبهج بألوان مرحة ودافئة.'} },
-  { id: 'pixel', name: 'Pixel Lab', ar: 'بيكسل لاب', colors: ['#10180e','#d4ff62','#83e8ab'], mood: {en:'Retro arcade, bold lime and sharp edges.',ar:'طابع أركيد كلاسيكي وألوان ليمونيّة.'} },
-  { id: 'ocean', name: 'Deep Orbit', ar: 'المدار العميق', colors: ['#071b31','#38bdf8','#75f4c7'], mood: {en:'A sleek blue and teal futuristic world.',ar:'عالم مستقبلي بالأزرق والتركواز.'} },
+  { id: 'dark', name: 'Dark mode', ar: 'الوضع الداكن', colors: [brand.forest, brand.lime, brand.green], mood: {en:'Forest green and signature lime.',ar:'أخضر غامق مع اللون الليموني المميز.'} },
+  { id: 'light', name: 'Light mode', ar: 'الوضع الفاتح', colors: [brand.paper, brand.green, brand.lime], mood: {en:'Soft paper and fresh green.',ar:'خلفية فاتحة ولمسات خضراء.'} },
 ] as const;
 export type Theme = typeof themes[number]['id'];
 export const isTheme = (value: unknown): value is Theme => themes.some(t => t.id === value);

@@ -1,36 +1,48 @@
-# YuMes Play — UI identity exploration
+# YuMes Play — Modern Retro Arcade
+
+## Brand source
+
+The master brand is YuMes; Play is the gaming sub-brand.
+
+- [Original mark](https://github.com/agent-crafts/YuMes-Prototype/blob/main/assets/images/yumes-mark.svg) — blob `a1eda990fa9571a621fc1990579307be31779340`. Copied without modification as `public/brand/mark.svg`.
+- [Original favicon](https://github.com/agent-crafts/YuMes-Prototype/blob/main/assets/images/favicon.svg) — blob `697f142ded7b0218c35320bdd6cb3f5665d5cce0`. Copied without modification.
+- [Original visual tokens](https://github.com/agent-crafts/YuMes-Prototype/blob/main/assets/css/site.css) — blob `4a1496aac8efd53e31b6667468bb851e055d8f1a`.
+
+| Original token | Value |
+| --- | --- |
+| Forest | #13231d |
+| Ink | #192923 |
+| Green | #256e4b |
+| Lime | #ceef90 |
+| Paper | #f5f7f2 |
+| Muted | #61726b |
+| Line | #dce3dc |
+
+The logo remains lime in both modes on a forest tile. The Play wordmark extension is a product-specific label; the original symbol remains unchanged. PWA PNG icons use the original mark on the forest background, with extra safe-zone padding on the maskable icon.
 
 ## Design constraints
 
 - Product UI rather than a marketing landing page; quick navigation and a game catalog.
-- Android and iOS-friendly mobile viewport, safe areas, 44px interaction targets, responsive desktop sidebar.
-- Theme-driven semantic palette, radius and typography; four selectable drafts. Midnight Neon is the initial default, not a final identity.
+- Mobile-first bottom navigation, responsive desktop sidebar, safe-area spacing, 44px controls.
+- Shared semantic tokens for light and dark appearances, compact rounded rectangles, pixel-inspired artwork, monospace English display headings and readable Segoe UI body copy. Arabic uses Tahoma/Arial.
 - Native browser dialog, visible keyboard focus, reduced-motion support, local preferences.
-- English/Arabic localization and RTL layout. Game titles remain English as brand names.
+- Existing catalog, saved games, navigation, localization and offline behavior preserved.
 - No fabricated scores, rankings or active gameplay; future game and progression content is labeled as coming soon.
 
-## Tokens
+## Appearance
 
-| Token family | Role |
-| --- | --- |
-| bg, surface, surface-alt, border | Layout and elevation |
-| text, muted | Content hierarchy |
-| accent, accent-strong, accent-ink, accent-soft | Primary interaction and active states |
-| secondary, gold | Game status and virtual currency |
-| radius, shadow | Visual character |
+Theme definitions live in `src/core/themes.ts`; resolved semantic colors in `src/styles/theme.css`. Dark is the default. Legacy Solar Pop preferences migrate to light and other old visual drafts to dark; saved games and locale are retained. Old theme imagery remains in Git history.
 
-Theme definitions live in `src/core/themes.ts`; resolved colors and appearance in `src/styles/theme.css`. Controls use semantic tokens rather than per-component hard-coded brand colors, except game art, hero imagery, and the draft logo.
-
-## Identity assets
-
-The draft logo combines a Y monogram with a play triangle. The hero artwork depicts an original floating purple arcade gamepad with cyan details, rendered via ImageGen for local use; it is hue-adjusted for the alternate visual themes. The CSS game-card art is original and deliberately illustrative rather than a screenshot of unavailable gameplay.
+The hero is original AI-generated pixel-art imagery. Game-card previews use original CSS illustrations, not gameplay screenshots.
 
 ## Boundaries
 
-This iteration establishes layout and identity choices. No production ad unit, external analytics, user accounts, backend, database, APK or published store listing is included.
+No production ad unit, external analytics, user accounts, backend, database, APK or published store listing is included.
 
-## Verification in the initial iteration
+## Verification
 
-- Production TypeScript/Vite build and service worker generation passed.
-- Chromium smoke test at 390×844 and 1440×1000: all themes applied, reload persistence, game save and filter, keyboard dialog dismissal, Arabic RTL, offline reload after service worker activation, no horizontal overflow, no page errors.
-- Theme previews were captured from the actual running production build. Native Android packaging and device testing remain future work.
+- Original source SVG and favicon verified by Git blob hash.
+- TypeScript and production Vite build passed; Workbox generated the offline service worker.
+- Chromium smoke checks passed for dark/light mode, theme-color updates, persistence, legacy preference migration (saved games retained), catalog and bookmarks, dialog dismissal, Arabic RTL, offline reload and PWA manifest/icon retrieval.
+- Responsive overflow checks passed at widths 320, 390, 768, and 1440 CSS px. Preview screenshots are from the production build.
+- Android/iOS native installation and physical-device testing remain future work.

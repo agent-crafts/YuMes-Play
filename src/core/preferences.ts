@@ -3,13 +3,13 @@ export type Locale = 'en' | 'ar';
 export interface Preferences { locale: Locale; theme: Theme; saved: string[] }
 const KEY = 'yumes.preferences.v1';
 export function loadPreferences(): Preferences {
-  const fallback: Preferences = { locale: navigator.language.startsWith('ar') ? 'ar' : 'en', theme: 'midnight', saved: [] };
+  const fallback: Preferences = { locale: navigator.language.startsWith('ar') ? 'ar' : 'en', theme: 'dark', saved: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!raw || typeof raw !== 'object') return fallback;
     return {
       locale: raw.locale === 'ar' || raw.locale === 'en' ? raw.locale : fallback.locale,
-      theme: isTheme(raw.theme) ? raw.theme : fallback.theme,
+      theme: isTheme(raw.theme) ? raw.theme : raw.theme === 'solar' ? 'light' : fallback.theme,
       saved: Array.isArray(raw.saved) ? raw.saved.filter((id: unknown): id is string => typeof id === 'string') : [],
     };
   } catch { return fallback; }

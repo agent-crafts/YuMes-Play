@@ -8,14 +8,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['brand/mark.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'art/hero.webp'],
+      includeAssets: ['brand/mark.svg', 'brand/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'art/hero.webp'],
       manifest: {
         id: './',
         name: 'YuMes Play',
         short_name: 'YuMes Play',
         description: 'One link. Endless fun.',
-        theme_color: '#10101b',
-        background_color: '#10101b',
+        theme_color: '#13231d',
+        background_color: '#13231d',
         display: 'standalone',
         orientation: 'any',
         scope: './',
