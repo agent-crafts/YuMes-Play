@@ -59,6 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: production
+          overwrite: true
           path: dist
   previews:
     needs: inventory
@@ -87,6 +88,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: preview-pr-${{ matrix.pr.number }}
+          overwrite: true
           path: dist
   assemble:
     needs: [production, inventory, previews]
@@ -114,6 +116,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
   deploy:
     needs: assemble
     if: always() && needs.assemble.result == 'success'
@@ -129,3 +132,5 @@ jobs:
       - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
