@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowDownToLine, Bookmark, ChevronRight, CircleUserRound, Coins, Gamepad2, Globe2, House, Layers3, LockKeyhole, Palette, Sparkles, Trophy, WifiOff, Zap } from 'lucide-react';
+import { ArrowRight, ArrowDownToLine, Bookmark, ChevronRight, CircleUserRound, Coins, Gamepad2, Globe2, House, Route, LockKeyhole, Palette, Sparkles, Trophy, WifiOff, Zap } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
@@ -9,9 +9,10 @@ import { Brand } from '../components/Brand';
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
+import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
 
-const nav = [{id:'home', icon:House},{id:'games', icon:Gamepad2},{id:'journey', icon:Layers3},{id:'profile', icon:CircleUserRound}] as const;
+const nav = [{id:'home', icon:House},{id:'games', icon:Gamepad2},{id:'journey', icon:Route},{id:'profile', icon:CircleUserRound}] as const;
 type Page = typeof nav[number]['id'];
 type Filter = 'allGames' | 'saved' | GameCategory;
 type InstallEvent = Event & {prompt:()=>Promise<unknown>; userChoice:Promise<{outcome:string}>};
@@ -78,12 +79,12 @@ export function App() {
       <section className="daily-card surface"><span className="daily-icon"><Trophy size={28}/></span><div><h2>{t.daily}</h2><p>{t.dailySub}</p></div><LockKeyhole size={19} className="muted"/></section>
     </>}
     {page==='games'&&<section className="page-section"><h1>{t.gameLibrary}</h1><p className="page-subtitle">{t.librarySub}</p><div className="filters" aria-label={t.gameLibrary}>{(['allGames','arcade','memory','reflex','saved'] as const).map(f=><button key={f} aria-pressed={filter===f} className={'chip '+(filter===f?'selected':'')} onClick={()=>setFilter(f)}>{f==='saved'&&<Bookmark size={16}/>} {t[f]}</button>)}</div>{shown.length?gameGrid(shown):<div className="empty-state surface"><Bookmark size={34}/><h2>{filter==='saved'?t.noSaved:t.noResults}</h2><p>{filter==='saved'?t.savedSub:''}</p><button className="primary-button" onClick={()=>setFilter('allGames')}>{t.goLibrary}</button></div>}</section>}
-    {page==='journey'&&<section className="page-section"><h1>{t.journeyTitle}</h1><p className="page-subtitle">{t.journeySub}</p><div className="journey-intro surface"><div><h2>{t.firstWorld}</h2><p>{t.comingSoon}</p></div><Trophy size={32}/></div><div className="journey-path">{games.map((game,i)=><button key={game.id} className="journey-node surface" onClick={()=>setSelected(game)}><span className="node-number">{i+1}</span><div><strong>{game.title}</strong><small>{t[i===0?'comingSoon':'locked']}</small></div><LockKeyhole size={19}/></button>)}</div></section>}
+    {page==='journey'&&<section className="page-section"><h1>{t.journeyTitle}</h1><p className="page-subtitle">{ar?'رحلتك المستقلة في كل لعبة':'Your own adventure in every game'}</p><Journey ar={ar} onOpen={setSelected}/></section>}
     {page==='profile'&&<section className="page-section"><h1>{t.profileTitle}</h1><p className="page-subtitle">{t.local}</p><div className="profile-card surface"><div className="profile-avatar"><CircleUserRound size={46}/></div><h2>{t.guest}</h2><div className="profile-stats"><div><strong>1</strong><span>{t.level}</span></div><div><strong>0</strong><span>{t.xp}</span></div><div><strong>0</strong><span>{t.coins}</span></div></div></div><div className="settings-card surface"><SectionHeading title={t.settings}/><button className="setting-row" onClick={toggleLanguage}><Globe2 size={22}/><span>{t.language}</span><strong>{prefs.locale==='ar'?'العربية':'English'}</strong></button><button className="setting-row" onClick={()=>setPanel('themes')}><Palette size={22}/><span>{t.theme}</span><strong>{themes.find(x=>x.id===prefs.theme)?.name}</strong></button>{!standalone&&<button className="setting-row" onClick={install}><ArrowDownToLine size={22}/><span>{t.install}</span><ChevronRight size={18}/></button>}</div><div className="daily-card surface"><span className="daily-icon"><Trophy size={26}/></span><div><h2>{t.achievements}</h2><p>{t.achievementsSub}</p></div></div></section>}
    </main>
   </div>
   {navItems(true)}
-  {selected&&<Modal title={selected.title} closeLabel={t.close} onClose={()=>setSelected(null)}><GameArt category={selected.category}/><p className="modal-game-description">{selected.description[prefs.locale]}</p><div className="game-status"><i/>{t.inDevelopment}</div><p>{t.detailSub}</p><button className="primary-button full-button" onClick={()=>toggleSaved(selected.id)}><Bookmark size={19} fill={prefs.saved.includes(selected.id)?'currentColor':'none'}/>{prefs.saved.includes(selected.id)?t.unsaveGame:t.watch}</button></Modal>}
+  {selected&&<Modal title={selected.title} closeLabel={t.close} onClose={()=>setSelected(null)}><GameArt category={selected.category}/><p className="modal-game-description">{selected.description[prefs.locale]}</p><div className="game-status"><i/>{t.inDevelopment}</div><GameJourney key={selected.id} game={selected} ar={ar}/><p>{t.detailSub}</p><button className="primary-button full-button" onClick={()=>toggleSaved(selected.id)}><Bookmark size={19} fill={prefs.saved.includes(selected.id)?'currentColor':'none'}/>{prefs.saved.includes(selected.id)?t.unsaveGame:t.watch}</button></Modal>}
   {panel==='themes'&&<Modal title={t.theme} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.themeSub}</p><ThemePicker theme={prefs.theme} locale={prefs.locale} t={t} onChange={changeTheme}/><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
   {panel==='install'&&<Modal title={t.installTitle} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.installSub}</p><p>{ios?(ar?'افتح الموقع في Safari، واضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية.':'Open in Safari, tap Share, then Add to Home Screen.'):(ar?'افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية إذا كان الخيار متاحًا.':'Open your browser menu and choose Install app or Add to Home screen if available.')}</p><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
  </div>;
