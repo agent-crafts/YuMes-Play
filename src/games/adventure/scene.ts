@@ -120,21 +120,21 @@ export function launch(parent:HTMLElement,hooks:Hooks){
    if(!this.player||this.ended)return;if(hooks.pauseState.paused){this.physics.pause();this.player.setVelocity(0,0);return;}if(this.physics.world.isPaused)this.physics.resume();this.elapsed+=delta;const p=this.player,b=p.body as Phaser.Physics.Arcade.Body,k=hooks.keys;
    if(this.dyingUntil){if(time>=this.dyingUntil)this.restore(time);return;}
    const grounded=b.blocked.down||b.touching.down;if(grounded)this.lastGround=time;
-   if(!this.bossStarted&&this.bossHP>0&&p.x>=ARENA_START){this.bossStarted=true;k.delete('left');k.delete('right');}
+   if(!this.bossStarted&&this.bossHP>0&&p.x>=ARENA_START){this.bossStarted=true;}
    const manual=this.bossStarted&&this.bossHP>0;
-   parent.dataset.mode=manual?'arena':'runner';
+   parent.dataset.mode='manual';
    if(manual){if(p.x<ARENA_START)p.x=ARENA_START;if(p.x>ARENA_END)p.x=ARENA_END;}
    if(this.slideUntil&&time>=this.slideUntil){this.slideUntil=0;this.slide(false);}
    if(k.has('slide')&&grounded&&time>=this.nextSlide&&this.state!=='attack'&&this.state!=='hurt'){
-    k.delete('slide');this.slideUntil=time+730;this.nextSlide=time+970;this.slide(true);this.playState('slide');this.burst(p.x,p.y+45,8);
+    k.delete('slide');this.slideUntil=time+1250;this.nextSlide=time+1350;this.slide(true);this.playState('slide');this.burst(p.x,p.y+45,8);
    }
-   const dir=manual?Number(k.has('right'))-Number(k.has('left')):time>=this.graceUntil?1:0;
-   const speed=manual?280:235+Math.min(35,p.x/150);
-   p.setVelocityX(dir*(this.slideUntil?speed+24:speed));if(dir)this.face=dir;
+   const dir=Number(k.has('right'))-Number(k.has('left'));
+   const speed=155;
+   p.setVelocityX(dir*(this.slideUntil?speed*.75:speed));if(dir)this.face=dir;
    if(k.has('jump')&&time-this.lastGround<150&&time-this.lastJump>310){if(this.slideUntil){this.slideUntil=0;this.slide(false);}p.setVelocityY(-630);this.lastJump=time;this.lastGround=0;this.jumpUntil=time+220;hooks.audio.effect('jump');this.burst(p.x,p.y+45,5);}
    const landing=grounded&&!this.wasGrounded&&time-this.lastJump>200;this.wasGrounded=grounded;
    if(landing){this.burst(p.x,p.y+45,6);if(this.state!=='attack'&&this.state!=='hurt'){this.actionUntil=time+130;this.playState('land');}}
-   if(k.has('attack')&&!this.slideUntil&&time>=this.nextAttack&&(this.state!=='hurt'||time>=this.actionUntil)&&this.state!=='attack'){this.nextAttack=time+410;this.attackFacing=this.face;this.attackHit=false;this.actionUntil=time+389;this.playState('attack');}
+   if(k.has('attack')&&!this.slideUntil&&time>=this.nextAttack&&(this.state!=='hurt'||time>=this.actionUntil)&&this.state!=='attack'){this.nextAttack=time+410;this.attackFacing=manual?Math.sign((this.enemies.find(e=>e.boss)?.sprite.x??p.x+1)-p.x)||1:this.face;this.attackHit=false;this.actionUntil=time+389;this.playState('attack');}
    if((this.state==='attack'?!this.actor.anims.isPlaying:(this.state==='hurt'||this.state==='land')&&time>=this.actionUntil))this.playState(!grounded||time<this.jumpUntil?(b.velocity.y<0?'jump':'fall'):this.slideUntil?'slide':dir?'run':'idle');
    else if(this.state!=='attack'&&this.state!=='hurt'&&this.state!=='land')this.playState(!grounded||time<this.jumpUntil?(b.velocity.y<0?'jump':'fall'):this.slideUntil?'slide':dir?'run':'idle');
    if(grounded&&dir&&time-this.lastDust>120){this.lastDust=time;this.burst(p.x-dir*20,p.y+46,2);}
@@ -154,7 +154,7 @@ export function launch(parent:HTMLElement,hooks:Hooks){
    if(p.y>H+100)this.respawn(time);
    const open=this.bossHP===0;(this.portal.list[0] as Phaser.GameObjects.Ellipse).setFillStyle(open?0xc7ff8b:0x22574b,open?.86:.62);
    if(p.x>EXIT_X-65&&p.y>260&&open)this.finish(true);
-   this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'مسك بتجري لوحدها':'Mesk runs automatically'):p.x>EXIT_X-180&&!open?(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first'):'');
+   this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'دوسي على زر الحركة يا مسك':'Hold the move button'):p.x>EXIT_X-180&&!open?(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first'):'');
    if(time-this.lastPublish>110){this.lastPublish=time;this.publish();}
   }
  }
