@@ -21,7 +21,7 @@ export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
  const start = (m:Mode) => { drag.current=null;input.current={lane:0,phase:false,boost:false,paused:false};setPaused(false);setMode(m);setHud({score:0,distance:0,hp:3,energy:100,combo:1,zone:0,coins:0});setStatus('playing');setRun(n=>n+1); };
  const togglePause = () => { drag.current=null;input.current.paused=!input.current.paused;setPaused(input.current.paused); };
  useEffect(()=>{
-  if (!run) return;
+  
   const c=canvas.current; if(!c) return; const g=c.getContext('2d'); if(!g)return;
   let frame=0,last=0,clock=0,ship=0,score=0,coins=0,distance=0,hp=3,energy=100,combo=1,phase=0,boost=0,immune=0,spawn=.3,items:Item[]=[],done=false,hudTime=0;
   const keys=(e:KeyboardEvent)=>{if(done)return;if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.repeat)return;if(e.key==='Escape'){togglePause();return;}if(input.current.paused)return;if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key===' ')input.current.phase=true;if(e.key==='ArrowUp')input.current.boost=true;};
@@ -30,7 +30,7 @@ export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
   function finish(won:boolean){done=true;const value=Math.max(readBest(),Math.floor(score));try{localStorage.setItem(key,String(value));}catch{/* storage unavailable */}setBest(value);setStatus(won?'won':'lost');}
   function tick(now:number){
    const dt=last?Math.min(.04,(now-last)/1000):0;last=now;
-   if(!input.current.paused&&!done){
+   if(run&&!input.current.paused&&!done){
     const i=input.current;if(i.phase&&energy>=25&&phase<=0){energy-=25;phase=1.6;}if(i.boost&&energy>=40&&boost<=0){energy-=40;boost=2.1;}i.phase=i.boost=false;
     const speed=(boost>0?.95:.46)+Math.min(distance/6000,.24);clock+=dt*speed;distance+=dt*speed*110;score+=dt*speed*40*combo;ship+=(i.lane-ship)*Math.min(1,dt*15);energy=Math.min(100,energy+dt*4);phase=Math.max(0,phase-dt);boost=Math.max(0,boost-dt);immune=Math.max(0,immune-dt);spawn-=dt;
     if(spawn<=0){spawn=1.05+Math.random()*.45;const r=Math.random(),lane=Math.floor(Math.random()*3)-1;if(r<.75){for(let k=0;k<4;k++)items.push({lane,z:1+k*.14,kind:'credit'});}else items.push({lane,z:1,kind:r<.88?'gate':'block'});}
@@ -63,11 +63,36 @@ export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
   }
   frame=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',keys);document.removeEventListener('visibilitychange',visibility);};
  },[run,mode]);
- const button={background:'#267b48',color:'#fff',border:'1px solid #b7e8a0',borderRadius:18,padding:'12px 8px',fontWeight:700,flex:1};
- return <section dir="ltr" style={{background:'#e8f9dc',color:'#24553a',overflow:'hidden',position:'fixed',inset:0,zIndex:1000,display:'flex',flexDirection:'column',paddingTop:'env(safe-area-inset-top)',paddingBottom:'env(safe-area-inset-bottom)'}}>
- <div style={{padding:12,display:'flex',justifyContent:'space-between',gap:8}}><button style={{...button,flex:'none'}} onClick={onExit}>{ar?'خروج':'Exit'}</button><div><strong>{hud.score.toString().padStart(6,'0')}</strong><div style={{color:'#ff478b'}}>{'◆'.repeat(hud.hp)}{'◇'.repeat(3-hud.hp)}</div><small>🟡 {hud.coins} · ×{hud.combo}</small></div><div style={{textAlign:'right'}}><strong>{zones[hud.zone]}</strong><div>{hud.distance} m</div><progress value={hud.energy} max={100} style={{width:90}} aria-label="Energy"/></div></div>
- <div style={{position:'relative',flex:1,minHeight:0}}><canvas ref={canvas} aria-label="YuMes Rush race track" style={{display:'block',width:'100%',height:'100%',touchAction:'none'}} onPointerDown={e=>{if(status!=='playing'||paused||drag.current!==null)return;drag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);steer(e.clientX,e.currentTarget);}} onPointerMove={e=>{if(status==='playing'&&!paused&&drag.current===e.pointerId)steer(e.clientX,e.currentTarget);}} onPointerUp={e=>{if(drag.current===e.pointerId)drag.current=null;}} onPointerCancel={e=>{if(drag.current===e.pointerId)drag.current=null;}} onLostPointerCapture={e=>{if(drag.current===e.pointerId)drag.current=null;}}/>
- {(status!=='playing'||paused)&&<div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:12,background:'linear-gradient(145deg,#d9f8ff,#a9e780)',padding:16}}><small style={{color:'#267b48',letterSpacing:3}}>YUMES PLAY ORIGINAL</small><h2 style={{fontSize:36,fontStyle:'italic',margin:0,color:'#267b48'}}>YUMES RUSH</h2><p>{paused?(ar?'متوقف مؤقتًا':'Paused'):status==='won'?(ar?'اكتملت الحملة':'Campaign complete'):status==='lost'?(ar?'انتهت الجولة':'Run complete'):'Little Roads. Big Adventures.'}</p><small>BEST {best}</small>{paused?<button style={button} onClick={togglePause}>{ar?'استكمال':'Resume'}</button>:<div style={{display:'flex',gap:8}}><button style={button} onClick={()=>start('campaign')}>{ar?'الحملة':'Campaign'}</button><button style={button} onClick={()=>start('endless')}>{ar?'بلا نهاية':'Endless'}</button></div>}</div>}</div>
- <div style={{display:'flex',gap:5,padding:8}}><button style={button} aria-label="Left" disabled={status!=='playing'||paused} onClick={()=>move(-1)}>◀</button><button style={button} disabled={status!=='playing'||paused} onClick={()=>{input.current.phase=true;}}>{ar?'درع':'Shield'}</button><button style={button} disabled={status!=='playing'||paused} onClick={()=>{input.current.boost=true;}}>{ar?'سرعة':'Boost'}</button><button style={button} aria-label="Right" disabled={status!=='playing'||paused} onClick={()=>move(1)}>▶</button><button style={button} aria-label="Pause" disabled={status!=='playing'} onClick={togglePause}>{paused?'▶':'Ⅱ'}</button></div>
+ const active=status==='playing'&&!paused;
+ const progress=mode==='campaign'?Math.min(100,hud.distance/14):hud.distance%350/3.5;
+ return <section className="rush-screen" dir="ltr">
+ <style>{`
+ .rush-screen{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#78d5f4;color:white;font-family:ui-rounded,'Trebuchet MS',system-ui,sans-serif;isolation:isolate;user-select:none}
+ .rush-screen *{box-sizing:border-box}
+ .rush-screen button{font:inherit;cursor:pointer;touch-action:manipulation;color:white;border:2px solid #ffffffb0;font-weight:900;text-shadow:0 2px 1px #0004;box-shadow:0 5px 0 #173b4770,0 8px 16px #173b4730}
+ .rush-screen button:active{transform:translateY(3px);box-shadow:0 2px 0 #173b4770}
+ .rush-screen button:disabled{opacity:.45;cursor:default}
+ .rush-top{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+ .rush-top button{pointer-events:auto;width:46px;height:46px;border-radius:16px;background:linear-gradient(#56b6ff,#2476cb);font-size:23px}
+ .rush-stats{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+ .rush-pill{background:#173e5bd9;border:2px solid #fff9;border-radius:24px;padding:5px 13px;box-shadow:0 3px 8px #174a6540;font-weight:900;white-space:nowrap}
+ .rush-hearts{font-size:24px;letter-spacing:2px;filter:drop-shadow(0 2px 1px #7e304a)}
+ .rush-progress{position:absolute;top:calc(env(safe-area-inset-top) + 110px);left:50%;transform:translateX(-50%);width:min(65%,340px);text-align:center;pointer-events:none;font-weight:900;text-shadow:0 2px 3px #245d49}
+ .rush-track{height:12px;border:2px solid white;border-radius:20px;background:#173e5b99;overflow:hidden;margin-top:5px}
+ .rush-fill{height:100%;border-radius:20px;background:linear-gradient(#fff584,#ffb32d);transition:width .12s}
+ .rush-bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 24px);left:18px;right:18px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+ .rush-power{pointer-events:auto;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1.1}
+ .rush-power b{font-size:30px}.rush-power small{font-size:11px}
+ .rush-overlay{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,#54c8f6a8,#126b3d9e);backdrop-filter:blur(5px)}
+ .rush-menu{width:min(100%,390px);text-align:center;padding:30px 22px;border-radius:32px;border:3px solid #fff;background:linear-gradient(155deg,#fffbe8,#e0f8b8);color:#24553a;box-shadow:0 12px 0 #256a4c70,0 24px 60px #173b4750}
+ .rush-menu h2{font-size:clamp(36px,10vw,58px);line-height:.95;margin:14px 0;color:#ffad24;-webkit-text-stroke:1px #a55c15;text-shadow:0 4px 0 #a55c15;font-weight:1000;letter-spacing:-2px}
+ .rush-menu button{display:block;width:100%;padding:15px;border-radius:19px;margin-top:12px;font-size:19px;background:linear-gradient(#80d94d,#319c44)}
+ .rush-menu button.rush-secondary{background:linear-gradient(#62c5ff,#307acb)}
+ `}</style>
+ <div style={{position:'absolute',inset:0}}><canvas ref={canvas} aria-label="YuMes Rush race track" style={{display:'block',width:'100%',height:'100%',touchAction:'none'}} onPointerDown={e=>{if(status!=='playing'||paused||drag.current!==null)return;drag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);steer(e.clientX,e.currentTarget);}} onPointerMove={e=>{if(status==='playing'&&!paused&&drag.current===e.pointerId)steer(e.clientX,e.currentTarget);}} onPointerUp={e=>{if(drag.current===e.pointerId)drag.current=null;}} onPointerCancel={e=>{if(drag.current===e.pointerId)drag.current=null;}} onLostPointerCapture={e=>{if(drag.current===e.pointerId)drag.current=null;}}/></div>
+ <div className="rush-top"><button aria-label={ar?'خروج':'Exit'} onClick={onExit}>‹</button><div className="rush-stats"><div className="rush-pill">🟡 {hud.coins}　⭐ {hud.score}</div><div className="rush-hearts" aria-label={hud.hp+' / 3'}>{'❤️'.repeat(hud.hp)}{'🤍'.repeat(3-hud.hp)}</div></div><button aria-label={ar?'إيقاف':'Pause'} disabled={status!=='playing'} onClick={togglePause}>{paused?'▶':'Ⅱ'}</button></div>
+ <div className="rush-progress"><small>{zones[hud.zone]} · {hud.distance} m</small><div className="rush-track"><div className="rush-fill" style={{width:progress+'%'}}/></div></div>
+ {active&&<div className="rush-bottom"><button className="rush-power" style={{background:'linear-gradient(#b9a0ff,#7650d8)'}} disabled={hud.energy<25} onClick={()=>{input.current.phase=true;}}><b>🛡️</b><small>{ar?'درع':'SHIELD'}</small></button><div style={{textAlign:'center',textShadow:'0 2px 4px #234',fontWeight:800}}><small>{ar?'اسحب للتحرك':'DRAG TO STEER'}</small><div className="rush-track" style={{width:88}}><div className="rush-fill" style={{width:hud.energy+'%'}}/></div></div><button className="rush-power" style={{background:'linear-gradient(#ffdf57,#ff8b25)'}} disabled={hud.energy<40} onClick={()=>{input.current.boost=true;}}><b>⚡</b><small>{ar?'سرعة':'BOOST'}</small></button></div>}
+ {!active&&<div className="rush-overlay"><div className="rush-menu"><small style={{fontWeight:900,letterSpacing:2}}>YUMES PLAY ORIGINAL</small><div style={{fontSize:54}}>🏎️</div><h2>YUMES<br/>RUSH</h2><p style={{fontWeight:800}}>{paused?(ar?'متوقف مؤقتًا':'Paused'):status==='won'?(ar?'أحسنت!':'Amazing!'):status==='lost'?(ar?'حاول مرة أخرى':'Great try!'):(ar?'مغامرات في الوادي الأخضر':'Little Roads. Big Adventures.')}</p><div style={{fontWeight:900}}>🏆 {best} {status==='menu'?'': ' · 🟡 '+hud.coins}</div>{paused?<button onClick={togglePause}>{ar?'استكمال':'Resume'}</button>:<><button onClick={()=>start('campaign')}>▶ {ar?'العب الآن':'Play adventure'}</button><button className="rush-secondary" onClick={()=>start('endless')}>{ar?'سباق بلا نهاية':'Endless ride'}</button></>}<button className="rush-secondary" onClick={onExit}>{ar?'رجوع':'Back to games'}</button></div></div>}
  </section>;
 }
