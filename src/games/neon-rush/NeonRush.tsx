@@ -2,18 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 
 type Mode = 'campaign' | 'endless';
 type Item = { lane: number; z: number; kind: 'credit' | 'gate' | 'block' };
-const zones = ['Neon City','Data Core','Gravity Rift','Void Gate'];
-const colors = ['#00eaff','#50ff9c','#ffb64c','#ad65ff'];
+const zones = ['Green Valley','Flower Fields','Sunny Hills','Rainbow Road'];
+const colors = ['#ff9e35','#f8cf42','#ff875c','#b77cf5'];
 const key = 'yumes.neon-rush.v1:' + location.pathname;
 function readBest(): number { try { return Math.max(0, Number(localStorage.getItem(key)) || 0); } catch { return 0; } }
-export function NeonRush({ ar }: { ar: boolean }) {
+export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
  const canvas = useRef<HTMLCanvasElement>(null);
  const input = useRef({ lane: 0, phase: false, boost: false, paused: false });
  const [mode,setMode] = useState<Mode>('campaign');
  const [run,setRun] = useState(0);
  const [status,setStatus] = useState<'menu'|'playing'|'lost'|'won'>('menu');
  const [paused,setPaused] = useState(false);
- const [hud,setHud] = useState({score:0,distance:0,hp:3,energy:100,combo:1,zone:0});
+ const [hud,setHud] = useState({score:0,distance:0,hp:3,energy:100,combo:1,zone:0,coins:0});
  const [best,setBest] = useState(readBest);
  const drag = useRef<number | null>(null);
  const steer = (x:number, element:HTMLCanvasElement) => { const bounds=element.getBoundingClientRect(); input.current.lane=Math.max(-1,Math.min(1,((x-bounds.left)/bounds.width-.5)/.22)); };
@@ -23,7 +23,7 @@ export function NeonRush({ ar }: { ar: boolean }) {
  useEffect(()=>{
   if (!run) return;
   const c=canvas.current; if(!c) return; const g=c.getContext('2d'); if(!g)return;
-  let frame=0,last=0,clock=0,ship=0,score=0,distance=0,hp=3,energy=100,combo=1,phase=0,boost=0,immune=0,spawn=.5,items:Item[]=[],done=false,hudTime=0;
+  let frame=0,last=0,clock=0,ship=0,score=0,coins=0,distance=0,hp=3,energy=100,combo=1,phase=0,boost=0,immune=0,spawn=.3,items:Item[]=[],done=false,hudTime=0;
   const keys=(e:KeyboardEvent)=>{if(done)return;if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.repeat)return;if(e.key==='Escape'){togglePause();return;}if(input.current.paused)return;if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key===' ')input.current.phase=true;if(e.key==='ArrowUp')input.current.boost=true;};
   const visibility=()=>{if(document.hidden){input.current.paused=true;setPaused(true);}};
   window.addEventListener('keydown',keys);document.addEventListener('visibilitychange',visibility);
@@ -33,34 +33,41 @@ export function NeonRush({ ar }: { ar: boolean }) {
    if(!input.current.paused&&!done){
     const i=input.current;if(i.phase&&energy>=25&&phase<=0){energy-=25;phase=1.6;}if(i.boost&&energy>=40&&boost<=0){energy-=40;boost=2.1;}i.phase=i.boost=false;
     const speed=(boost>0?.95:.46)+Math.min(distance/6000,.24);clock+=dt*speed;distance+=dt*speed*110;score+=dt*speed*40*combo;ship+=(i.lane-ship)*Math.min(1,dt*15);energy=Math.min(100,energy+dt*4);phase=Math.max(0,phase-dt);boost=Math.max(0,boost-dt);immune=Math.max(0,immune-dt);spawn-=dt;
-    if(spawn<=0){spawn=.7+Math.random()*.45;const r=Math.random();items.push({lane:Math.floor(Math.random()*3)-1,z:1,kind:r<.35?'credit':r<.55?'gate':'block'});}
-    for(const o of items){const old=o.z;o.z-=dt*speed;if(old>.08&&o.z<=.08){if(Math.abs(ship-o.lane)<.48){if(o.kind==='credit'){score+=100*combo;energy=Math.min(100,energy+18);combo=Math.min(10,combo+1);}else if(boost>0||(phase>0&&o.kind==='gate')){score+=150*combo;combo=Math.min(10,combo+1);}else if(immune<=0){hp--;combo=1;immune=1.4;if(hp<=0){finish(false);break;}}}else if(o.kind!=='credit'){score+=25*combo;combo=Math.min(10,combo+1);}}}
-    items=items.filter(o=>o.z>-.1);if(!done&&mode==='campaign'&&distance>=1400)finish(true);
+    if(spawn<=0){spawn=1.05+Math.random()*.45;const r=Math.random(),lane=Math.floor(Math.random()*3)-1;if(r<.75){for(let k=0;k<4;k++)items.push({lane,z:1+k*.14,kind:'credit'});}else items.push({lane,z:1,kind:r<.88?'gate':'block'});}
+    for(const o of items){const old=o.z;o.z-=dt*speed;if(old>.025&&o.z<=.025){if(Math.abs(ship-o.lane)<(o.kind==='credit'?.68:.42)){if(o.kind==='credit'){coins++;score+=100*combo;energy=Math.min(100,energy+18);combo=Math.min(10,combo+1);}else if(boost>0||(phase>0&&o.kind==='gate')){score+=150*combo;combo=Math.min(10,combo+1);}else if(immune<=0){hp--;combo=1;immune=1.4;if(hp<=0){finish(false);break;}}}else if(o.kind!=='credit'){score+=25*combo;combo=Math.min(10,combo+1);}}}
+    items=items.filter(o=>o.z>.025);if(!done&&mode==='campaign'&&distance>=1400)finish(true);
    }
-   const zone=Math.min(mode==='campaign'?3:Infinity,Math.floor(distance/350))%4;hudTime+=dt;if(hudTime>.08||done){setHud({score:Math.floor(score),distance:Math.floor(distance),hp,energy,combo,zone});hudTime=0;}
+   const zone=Math.min(mode==='campaign'?3:Infinity,Math.floor(distance/350))%4;hudTime+=dt;if(hudTime>.08||done){setHud({score:Math.floor(score),distance:Math.floor(distance),hp,energy,combo,zone,coins});hudTime=0;}
    const w=c!.clientWidth,h=c!.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(c!.width!==Math.round(w*dpr)||c!.height!==Math.round(h*dpr)){c!.width=Math.round(w*dpr);c!.height=Math.round(h*dpr);}g!.setTransform(dpr,0,0,dpr,0,0);
    const ctx=g!,col=colors[zone], horizon=h*.29;
    const poly=(p:number[][],fill:string,stroke?:string)=>{ctx.beginPath();p.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}};
    const line=(x:number,y:number,a:number,b:number,color:string,width=1)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
-   const project=(l:number,z:number)=>{const p=Math.pow(Math.max(0,1-z),1.65);return [w/2+l*w*.22*p,horizon+h*.65*p,p];};
-   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#050719');bg.addColorStop(.5,'#26143e');bg.addColorStop(1,'#080d20');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-   for(let j=0;j<36;j++){const side=j%2?1:-1,z=((Math.floor(j/2)/18-clock*.18)%1+1)%1,p=Math.pow(1-z,1.6),x=w/2+side*(w*.08+w*.55*p),y=horizon+h*.7*p,bw=8+w*.12*p,bh=25+h*.65*p*(.35+j%7/9);ctx.fillStyle=j%3?'#10182f':'#26133c';ctx.fillRect(x-bw/2,y-bh,bw,bh);line(x-bw/2,y-bh,x-bw/2,y,j%3?col:'#f32eaa');for(let k=1;k<8;k++){ctx.fillStyle=j%3?'#16435d':'#762657';ctx.fillRect(x-bw*.3,y-bh+k*bh/9,bw*.55,Math.max(1,2*p));}}
-   poly([[w*.47,horizon],[w*.53,horizon],[w*.98,h],[w*.02,h]],'#11192e');
-   for(let j=0;j<22;j++){const z=((j/22-clock)%1+1)%1,a=project(-1.7,z),b=project(1.7,z);line(a[0],a[1],b[0],b[1],'#29374e');}
-   for(const l of [-1.7,-.5,.5,1.7]){const a=project(l,1),b=project(l,-.08);ctx.shadowBlur=10;ctx.shadowColor=col;line(a[0],a[1],b[0],b[1],Math.abs(l)>1?'#ff35ac':col,2);ctx.shadowBlur=0;}
-   for(const o of [...items].sort((a,b)=>b.z-a.z)){const [x,y,p]=project(o.lane,o.z),s=Math.max(2,p*w*.085),a=o.kind==='credit'?'#ffd56a':o.kind==='gate'?'#b16aff':'#ff3979';ctx.shadowBlur=10;ctx.shadowColor=a;if(o.kind==='credit')poly([[x,y-s],[x+s*.45,y-s*.5],[x,y],[x-s*.45,y-s*.5]],a,'#fff5c0');else{poly([[x-s,y-s],[x+s,y-s],[x+s,y],[x-s,y]],'#381a38',a);line(x-s,y-s,x+s,y,a,2);line(x+s,y-s,x-s,y,a,2);}ctx.shadowBlur=0;}
-   const x=w/2+ship*w*.22,y=h*.86,s=Math.min(w*.11,55);const trail=ctx.createLinearGradient(0,y,0,h);trail.addColorStop(0,'#ffffff');trail.addColorStop(.25,boost>0?'#ff77ff':col);trail.addColorStop(1,'#00eaff00');poly([[x-s*.35,y],[x+s*.35,y],[x+s*.65,h],[x-s*.65,h]],'#00eaff44');ctx.fillStyle=trail;ctx.fillRect(x-s*.2,y,s*.4,h-y);
-   if(immune<=0||Math.floor(immune*12)%2===0){ctx.shadowBlur=15;ctx.shadowColor=col;poly([[x,y-s*1.25],[x+s*.3,y-s*.5],[x+s,y+s*.2],[x+s*.3,y+s*.13],[x,y+s*.4],[x-s*.3,y+s*.13],[x-s,y+s*.2],[x-s*.3,y-s*.5]],'#253954',col);poly([[x,y-s],[x+s*.23,y-s*.2],[x,y+s*.08],[x-s*.23,y-s*.2]],col,'#efffff');ctx.shadowBlur=0;}
+   const bend=(p:number)=>Math.sin(clock*.65+p*2.4)*w*.17*(1-p);
+   const project=(l:number,z:number)=>{const p=Math.pow(Math.max(0,1-z),1.65);return [w/2+bend(p)+l*w*.22*p,horizon+h*.65*p,p];};
+   const ellipse=(x:number,y:number,rx:number,ry:number,color:string)=>{ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
+   const bg=ctx.createLinearGradient(0,0,0,horizon);bg.addColorStop(0,'#55c8ff');bg.addColorStop(1,'#d9faff');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+   ellipse(w*.82,h*.09,30,30,'#fff4a2');
+   for(let j=0;j<5;j++){const x=((j*w*.28-clock*8)%(w+100)+w+100)%(w+100)-50,y=h*(.07+j%3*.045);ellipse(x,y,34,12,'#fff');ellipse(x+18,y-8,20,17,'#fff');ellipse(x+40,y,28,11,'#fff');}
+   for(let j=0;j<7;j++){ellipse(j*w/5-w*.08,horizon+15,w*.23,h*.16,'#83cda0');ellipse(j*w/5+w*.08,horizon+30,w*.22,h*.11,'#53b975');}
+   ctx.fillStyle='#81cf58';ctx.fillRect(0,horizon,w,h-horizon);
+   for(let j=39;j>=0;j--){const z=j/40,zz=(j+1)/40,a=project(-1.65,z),b=project(1.65,z),d=project(-1.65,zz),e=project(1.65,zz);poly([[0,a[1]],[w,a[1]],[w,d[1]],[0,d[1]]],Math.floor(j+clock*40)%2?'#79c94f':'#8bd65d');poly([a,b,e,d],Math.floor(j+clock*40)%2?'#858b9b':'#9299a7');for(const l of [-1.65,1.65]){const q=project(l,z),t=project(l,zz);line(q[0],q[1],t[0],t[1],Math.floor(j+clock*40)%2?'#fff4d0':'#ff9b62',Math.max(1,a[2]*8));}if(Math.floor(j+clock*40)%4<2){const q=project(0,z),t=project(0,zz);line(q[0],q[1],t[0],t[1],'#fff6d2',Math.max(1,a[2]*4));}}
+   const scenery=Array.from({length:32},(_,j)=>({j,z:((Math.floor(j/2)/16-clock*.6)%1+1)%1})).sort((a,b)=>b.z-a.z);
+   for(const {j,z} of scenery){const [x,y,p]=project((j%2?1:-1)*(2.1+j%3*.28),z),s=Math.max(2,p*Math.min(w*.12,75));ellipse(x,y,s*.7,s*.19,'#4b9d47');if(j%4===0){for(let k=0;k<3;k++){const fx=x+(k-1)*s*.4;line(fx,y,fx,y-s*.45,'#368e45',2);ellipse(fx,y-s*.5,s*.17,s*.17,k%2?'#ffdc54':'#ff87b8');ellipse(fx,y-s*.5,s*.07,s*.07,'#fff6c1');}}else{ctx.fillStyle='#98603a';ctx.fillRect(x-s*.12,y-s*.9,s*.24,s*.9);ellipse(x,y-s,s*.65,s*.72,'#2eaa64');ellipse(x-s*.24,y-s*1.2,s*.43,s*.48,'#67d56a');ellipse(x+s*.27,y-s*.92,s*.4,s*.48,'#48bf5c');}}
+   for(const o of [...items].sort((a,b)=>b.z-a.z)){if(o.z>1)continue;const [x,y,p]=project(o.lane,o.z),s=Math.max(2,p*Math.min(w*.065,36));ellipse(x,y,s*.75,s*.18,'#59616c');if(o.kind==='credit'){ellipse(x,y-s,s*.66,s,'#e49a18');ellipse(x,y-s,s*.53,s*.86,'#ffdf54');ellipse(x,y-s,s*.32,s*.63,'#ffed92');ctx.fillStyle='#d58c17';ctx.font='bold '+Math.max(5,s)+'px sans-serif';ctx.textAlign='center';ctx.fillText('★',x,y-s*.65);}else if(o.kind==='gate'){poly([[x-s,y],[x-s*.65,y-s*1.5],[x+s*.65,y-s*1.5],[x+s,y]],'#f7a341','#fff1d5');line(x-s*.8,y-s*.45,x+s*.8,y-s*.45,'#fff',s*.25);}else{poly([[x-s,y],[x-s,y-s*1.2],[x+s,y-s*1.2],[x+s,y]],'#b57a42','#85552d');line(x-s,y-s*1.2,x+s,y,'#e6b677',s*.15);line(x+s,y-s*1.2,x-s,y,'#e6b677',s*.15);}}
+   const [x,y]=project(ship,0),s=Math.min(w*.105,58);
+   ellipse(x,y+s*.23,s*1.1,s*.3,'#515968');
+   if(immune<=0||Math.floor(immune*12)%2===0){for(const side of [-1,1]){ellipse(x+side*s*.78,y+s*.05,s*.32,s*.48,'#303b49');ellipse(x+side*s*.78,y+s*.08,s*.17,s*.24,'#b9d2df');}poly([[x-s*.75,y+s*.22],[x-s*.7,y-s*.55],[x-s*.36,y-s*.9],[x+s*.36,y-s*.9],[x+s*.7,y-s*.55],[x+s*.75,y+s*.22]],'#f58a28','#b75b19');ellipse(x,y-s*.52,s*.44,s*.35,'#a6e9ff');ellipse(x,y-s*.62,s*.25,s*.24,'#ffe0a3');ellipse(x,y-s*.75,s*.29,s*.19,'#ef5350');ctx.fillStyle='#fff1a5';ctx.fillRect(x-s*.58,y-s*.03,s*.24,s*.16);ctx.fillRect(x+s*.34,y-s*.03,s*.24,s*.16);poly([[x-s*.65,y+s*.16],[x+s*.65,y+s*.16],[x+s*.5,y+s*.34],[x-s*.5,y+s*.34]],'#ffb94d');}
+   if(boost>0){ellipse(x,y+s*.6,s*.25,s*.35,'#fff0a0');ellipse(x,y+s*.9,s*.15,s*.3,col);}
    if(phase>0){ctx.strokeStyle='#d2a2ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-s*.2,s*1.2,s,0,0,7);ctx.stroke();}
    if(!done)frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',keys);document.removeEventListener('visibilitychange',visibility);};
  },[run,mode]);
- const button={background:'#17243c',color:'#fff',border:'1px solid #456080',borderRadius:8,padding:'12px 8px',fontWeight:700,flex:1};
- return <section dir="ltr" style={{background:'#070b18',color:'#fff',borderRadius:12,overflow:'hidden',position:'relative'}}>
- <div style={{padding:12,display:'flex',justifyContent:'space-between',gap:8}}><div><strong>{hud.score.toString().padStart(6,'0')}</strong><div style={{color:'#ff478b'}}>{'◆'.repeat(hud.hp)}{'◇'.repeat(3-hud.hp)}</div><small>×{hud.combo} COMBO</small></div><div style={{textAlign:'right'}}><strong>{zones[hud.zone]}</strong><div>{hud.distance} m</div><progress value={hud.energy} max={100} style={{width:90}} aria-label="Energy"/></div></div>
- <div style={{position:'relative'}}><canvas ref={canvas} aria-label="Neon Rush race track" style={{display:'block',width:'100%',height:'min(52vh,440px)',touchAction:'none'}} onPointerDown={e=>{if(status!=='playing'||paused||drag.current!==null)return;drag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);steer(e.clientX,e.currentTarget);}} onPointerMove={e=>{if(status==='playing'&&!paused&&drag.current===e.pointerId)steer(e.clientX,e.currentTarget);}} onPointerUp={e=>{if(drag.current===e.pointerId)drag.current=null;}} onPointerCancel={e=>{if(drag.current===e.pointerId)drag.current=null;}} onLostPointerCapture={e=>{if(drag.current===e.pointerId)drag.current=null;}}/>
- {(status!=='playing'||paused)&&<div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:12,background:'linear-gradient(135deg,#070b18,#25143eeb)',padding:16}}><small style={{color:'#00eaff',letterSpacing:3}}>YUMES PLAY ORIGINAL</small><h2 style={{fontSize:36,fontStyle:'italic',margin:0,color:'#fff'}}>NEON RUSH</h2><p>{paused?(ar?'متوقف مؤقتًا':'Paused'):status==='won'?(ar?'اكتملت الحملة':'Campaign complete'):status==='lost'?(ar?'انتهت الجولة':'Run complete'):'BEYOND THE LIMIT'}</p><small>BEST {best}</small>{paused?<button style={button} onClick={togglePause}>{ar?'استكمال':'Resume'}</button>:<div style={{display:'flex',gap:8}}><button style={button} onClick={()=>start('campaign')}>{ar?'الحملة':'Campaign'}</button><button style={button} onClick={()=>start('endless')}>{ar?'بلا نهاية':'Endless'}</button></div>}</div>}</div>
- <div style={{display:'flex',gap:5,padding:8}}><button style={button} aria-label="Left" disabled={status!=='playing'||paused} onClick={()=>move(-1)}>◀</button><button style={button} disabled={status!=='playing'||paused} onClick={()=>{input.current.phase=true;}}>PHASE</button><button style={button} disabled={status!=='playing'||paused} onClick={()=>{input.current.boost=true;}}>BOOST</button><button style={button} aria-label="Right" disabled={status!=='playing'||paused} onClick={()=>move(1)}>▶</button><button style={button} aria-label="Pause" disabled={status!=='playing'} onClick={togglePause}>{paused?'▶':'Ⅱ'}</button></div>
+ const button={background:'#267b48',color:'#fff',border:'1px solid #b7e8a0',borderRadius:18,padding:'12px 8px',fontWeight:700,flex:1};
+ return <section dir="ltr" style={{background:'#e8f9dc',color:'#24553a',overflow:'hidden',position:'fixed',inset:0,zIndex:1000,display:'flex',flexDirection:'column',paddingTop:'env(safe-area-inset-top)',paddingBottom:'env(safe-area-inset-bottom)'}}>
+ <div style={{padding:12,display:'flex',justifyContent:'space-between',gap:8}}><button style={{...button,flex:'none'}} onClick={onExit}>{ar?'خروج':'Exit'}</button><div><strong>{hud.score.toString().padStart(6,'0')}</strong><div style={{color:'#ff478b'}}>{'◆'.repeat(hud.hp)}{'◇'.repeat(3-hud.hp)}</div><small>🟡 {hud.coins} · ×{hud.combo}</small></div><div style={{textAlign:'right'}}><strong>{zones[hud.zone]}</strong><div>{hud.distance} m</div><progress value={hud.energy} max={100} style={{width:90}} aria-label="Energy"/></div></div>
+ <div style={{position:'relative',flex:1,minHeight:0}}><canvas ref={canvas} aria-label="YuMes Rush race track" style={{display:'block',width:'100%',height:'100%',touchAction:'none'}} onPointerDown={e=>{if(status!=='playing'||paused||drag.current!==null)return;drag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);steer(e.clientX,e.currentTarget);}} onPointerMove={e=>{if(status==='playing'&&!paused&&drag.current===e.pointerId)steer(e.clientX,e.currentTarget);}} onPointerUp={e=>{if(drag.current===e.pointerId)drag.current=null;}} onPointerCancel={e=>{if(drag.current===e.pointerId)drag.current=null;}} onLostPointerCapture={e=>{if(drag.current===e.pointerId)drag.current=null;}}/>
+ {(status!=='playing'||paused)&&<div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:12,background:'linear-gradient(145deg,#d9f8ff,#a9e780)',padding:16}}><small style={{color:'#267b48',letterSpacing:3}}>YUMES PLAY ORIGINAL</small><h2 style={{fontSize:36,fontStyle:'italic',margin:0,color:'#267b48'}}>YUMES RUSH</h2><p>{paused?(ar?'متوقف مؤقتًا':'Paused'):status==='won'?(ar?'اكتملت الحملة':'Campaign complete'):status==='lost'?(ar?'انتهت الجولة':'Run complete'):'Little Roads. Big Adventures.'}</p><small>BEST {best}</small>{paused?<button style={button} onClick={togglePause}>{ar?'استكمال':'Resume'}</button>:<div style={{display:'flex',gap:8}}><button style={button} onClick={()=>start('campaign')}>{ar?'الحملة':'Campaign'}</button><button style={button} onClick={()=>start('endless')}>{ar?'بلا نهاية':'Endless'}</button></div>}</div>}</div>
+ <div style={{display:'flex',gap:5,padding:8}}><button style={button} aria-label="Left" disabled={status!=='playing'||paused} onClick={()=>move(-1)}>◀</button><button style={button} disabled={status!=='playing'||paused} onClick={()=>{input.current.phase=true;}}>{ar?'درع':'Shield'}</button><button style={button} disabled={status!=='playing'||paused} onClick={()=>{input.current.boost=true;}}>{ar?'سرعة':'Boost'}</button><button style={button} aria-label="Right" disabled={status!=='playing'||paused} onClick={()=>move(1)}>▶</button><button style={button} aria-label="Pause" disabled={status!=='playing'} onClick={togglePause}>{paused?'▶':'Ⅱ'}</button></div>
  </section>;
 }
