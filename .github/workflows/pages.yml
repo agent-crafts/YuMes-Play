@@ -2,9 +2,12 @@ name: Build and deploy YuMes Play
 on:
   pull_request:
     branches: [main]
+  workflow_run:
+    workflows: [Build and deploy YuMes Play]
+    types: [completed]
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened, closed]
+    types: [closed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -27,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run build
   inventory:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
