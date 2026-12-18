@@ -4,7 +4,7 @@ const en = {
   tagline:'One link. Endless fun.', welcome:'Your next challenge awaits.', hero:'Play your way.', heroSub:'Quick games. Big challenges. Discover a new way to play.',
   progress:'Your progress', level:'Level', xp:'XP', coins:'Coins', startProgress:'Your XP starts with your first game.',
   gameLibrary:'Game library', librarySub:'Find your next favorite.', allGames:'All games', arcade:'Arcade', memory:'Memory', reflex:'Reflex',
-  comingSoon:'Coming soon', inDevelopment:'In development', upcoming:'Upcoming games', viewAll:'View all', preview:'Game preview',
+  comingSoon:'Coming soon', inDevelopment:'In development', upcoming:'Discover games', viewAll:'View all', preview:'Game preview',
   noSaved:'No saved games yet.', savedSub:'Save games you want to keep an eye on.', saveGame:'Save game', unsaveGame:'Remove from saved',
   daily:'Daily challenge', dailySub:'A new challenge will unlock when the first game launches.', journeyTitle:'Every level is a new adventure.',
   journeySub:'Play different games, earn XP and unlock the next challenge.', firstWorld:'World 01 · Launchpad', locked:'Locked', notAvailable:'Not available yet',
@@ -23,7 +23,7 @@ const ar: Dictionary = {
   tagline:'لينك واحد. متعة بلا حدود.', welcome:'تحديك القادم في انتظارك.', hero:'العب بطريقتك.', heroSub:'ألعاب سريعة وتحديات كبيرة. اكتشف طريقة جديدة للعب.',
   progress:'تقدمك', level:'المستوى', xp:'نقاط الخبرة', coins:'العملات', startProgress:'تبدأ نقاط خبرتك مع أول لعبة.',
   gameLibrary:'مكتبة الألعاب', librarySub:'اكتشف لعبتك المفضلة القادمة.', allGames:'كل الألعاب', arcade:'أكشن', memory:'ذاكرة', reflex:'تركيز',
-  comingSoon:'قريباً', inDevelopment:'قيد التطوير', upcoming:'الألعاب القادمة', viewAll:'عرض الكل', preview:'معاينة اللعبة',
+  comingSoon:'قريباً', inDevelopment:'قيد التطوير', upcoming:'اكتشف الألعاب', viewAll:'عرض الكل', preview:'معاينة اللعبة',
   noSaved:'مفيش ألعاب محفوظة لسه.', savedSub:'احفظ الألعاب التي ترغب في متابعتها.', saveGame:'احفظ اللعبة', unsaveGame:'إزالة من المحفوظة',
   daily:'التحدي اليومي', dailySub:'يتاح تحدي جديد مع إطلاق اللعبة الأولى.', journeyTitle:'كل مستوى مغامرة جديدة.',
   journeySub:'العب ألعاباً مختلفة واكسب نقاط الخبرة وافتح التحدي التالي.', firstWorld:'العالم 01 · الانطلاق', locked:'مغلق', notAvailable:'غير متاح بعد',
@@ -38,3 +38,4 @@ const ar: Dictionary = {
 };
 export const copy = (locale:Locale):Dictionary => locale==='ar'?ar:en;
 export type Copy = Dictionary;
+

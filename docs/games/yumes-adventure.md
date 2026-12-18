@@ -1,8 +1,10 @@
-# YuMes Adventure
-Official protagonist: Mesk (mesk). Flagship game. Proposed 2.5D side-scrolling platformer with original forest/lime identity. Prototype uses SVG scenery and a placeholder character, not final art.
-## Lifecycle
-Discover → independent journey → select unlocked level → objective → play → success/failure → save best result on success → replay or next → final completion. Follow ../product.md.
+# YuMes Adventure — Mesk
+Original flagship 2.5D side-scrolling action platformer, using Phaser 3 Arcade Physics and YuMes' green/lime identity. Art: original generated forest plate, Mesk and forest guardian, optimized WebP; procedural terrain, effects and enemies. Audio: original synthesized ambient notes and sound effects. No licensed external game assets.
+## Level 1: The Emerald Awakening
+Emerald Forest, one hand-authored continuous map: opening grove, raised ledges and gaps, Whispering Grove checkpoint, Guardian's Sanctum checkpoint, guardian arena and exit gate. Ten optional emerald shards, six patrolling crawlers and eight-hit guardian. Mesk has five hearts; take damage, fall, or lose all hearts to return to the current checkpoint with full hearts. Collected shards and defeated enemies remain collected within the attempt. Five respawns ends the attempt; retry starts fresh. Defeat the guardian and enter the portal to clear. Stars: 3 for all ten shards and zero respawns, 2 for seven or more shards and at most two respawns, otherwise 1. Score is 500 + 50 per shard + 40 per crawler + 100 per star. No result saved on failure.
+## Controls and lifecycle
+Game card or Journey → per-game map → select/play level 1 → full-viewport game. On touch: drag and hold left/right to move, swipe upward to jump, tap to strike; simultaneous gestures supported. On keyboard: arrows/A D, space/W/up, X/J. Pause, resume, restart, mute, exit confirmation; pause on losing visibility/focus. Return to Journey, replay and see best score, stars and shard count. Store actual successful best results locally; old placeholder results are not treated as full level clears. No backend or ads. Level 2 and later are unavailable, not fake playable content.
 ## World roadmap
-Emerald Forest 1–10, Lost Kingdom 11–20, Frozen Peaks 21–30, Fire Valley 31–40, Cosmic Realm 41–50. These are planned, not shipped. First prototype: three forest stages, movement, jumping, coins, pits and exit. Touch controls and keyboard. No ads or backend. Final character design, enemies, bosses, audio and premium artwork require later work.
-## Rules
-Collect all coins and reach exit; falling resets attempt. Stars based on falls (3 for none, 2 for one, 1 otherwise). Best results persist locally; only sequential unlock. No rewards on failure. Test keyboard/touch, pause on hidden tab, replay and final stage. 
+Emerald Forest 1–10, Lost Kingdom 11–20, Frozen Peaks 21–30, Fire Valley 31–40, Cosmic Realm 41–50. Only level 1 is implemented; remaining levels are roadmap.
+## Testing
+Build with npm ci / npm run build. Check nested Pages preview path, canvas and no page errors, responsive full-viewport landscape/portrait, actual movement and gesture inputs, pause, exit and replay, checkpoint respawn, guardian victory, persistence and offline reload.

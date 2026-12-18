@@ -4,7 +4,7 @@
 Mobile-first offline-capable PWA gaming hub, original YuMes logo and forest/lime palette, modern retro arcade UI with premium 3D-style artwork. React/TypeScript/Vite; GitHub Pages deployment after main merge. Android packaging and monetization are future work. No login or backend required. Arabic and English, RTL/LTR, light/dark, touch and keyboard accessibility, reduced motion.
 
 ## Navigation and journey
-Home, Games, Journey, Profile. Journey is a summary of independent game achievements, not a cross-game campaign. Games and Journey open the same per-game map. Each game has a unique visual world, branching-looking scenic path but sequential unlock rules. Show completed, next and locked levels; previous levels replayable. Scroll to current level. Target 50 levels per game initially, chapter boundaries every 10; counts configurable. No fake completion or rewards. Current scaffold games are not playable yet.
+Home, Games, Journey, Profile. Journey is a summary of independent game achievements, not a cross-game campaign. Games and Journey open the same per-game map. Each game has a unique visual world, branching-looking scenic path but sequential unlock rules. Show completed, next and locked levels; previous levels replayable. Scroll to current level. Target 50 levels per game initially, chapter boundaries every 10; counts configurable. No fake completion or rewards. YuMes Adventure level 1 is the first implemented game; all other levels and games remain in development. Only shipped levels may start.
 
 ## Game lifecycle (implementation contract)
 1. Discover game from home/library/journey; open its map and see actual saved progress.
@@ -16,6 +16,7 @@ Home, Games, Journey, Profile. Journey is a summary of independent game achievem
 7. Future optional rewarded ads only with consent and a genuine reward; never interrupt active gameplay. Offline gameplay must not depend on ads.
 
 ## Game worlds
+- YuMes Adventure: original Mesk action platformer. See [game contract](games/yumes-adventure.md).
 - Neon Rush: neon city, obstacle avoidance; success by reaching level goal.
 - Mind Flip: enchanted memory forest, match all pairs within configured constraints.
 - Color Panic: colorful floating geometric islands, correct color reactions within configured goal.
@@ -24,3 +25,4 @@ Each game owns level configuration, gameplay and world art. Shared journey engin
 
 ## Acceptance
 Build succeeds; mobile/desktop, both themes/locales, keyboard, offline reload and persistence tested. New game starts at level 1, completed levels replay, next unlocks only on success, locked levels never start, failed attempts never advance. Test final level, storage corruption and duplicate result handling. PR CI before merge; verify deployment separately.
+
