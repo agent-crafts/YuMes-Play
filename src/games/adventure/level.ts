@@ -14,4 +14,15 @@ export const gaps=[850,1595,2360,3145,4040] as const;
 export const snags=[1265,2780,3630] as const;
 export type Input='left'|'right'|'jump'|'attack'|'slide';
 export type Snapshot={hp:number;shards:number;enemies:number;boss:number;checkpoint:number;deaths:number;phase:'forest'|'boss'|'exit';x:number;time:number};
-export type Result={gameId:'yumes-adventure';levelId:1;attemptId:string;success:boolean;score:number;stars:number;shards:number;deaths:number;seconds:number};
+export type Result={gameId:'yumes-adventure';levelId:number;attemptId:string;success:boolean;score:number;stars:number;shards:number;deaths:number;seconds:number};
+
+export const levelTitles=[['Beginning of the Story','بداية الحكاية'],['Wish Falls','شلالات الأمنيات'],['Secret Garden','حديقة الأسرار'],['Gem Cavern','كهف الجواهر'],['Emerald Guardian','حارس وادي الزمرد']] as const;
+export function getLevel(id:number){
+ if(id===1)return {ledges,shards,foes,checkpoints,gaps,snags,bossHP:8,tint:0xffffff};
+ const layouts:Record<number,{ground:number[][];extra:number[][];gems:number[][];enemies:number[][];crawl:number[];bossHP:number;tint:number}>={
+ 2:{ground:[[0,700],[790,740],[1630,650],[2380,700],[3180,740],[4020,1900]],extra:[[450,170,360],[1050,180,350],[1800,180,350],[2600,180,350],[3400,180,350],[4300,180,350]],gems:[[240,400],[510,320],[900,400],[1130,310],[1750,400],[1880,310],[2680,310],[3480,310],[4380,310],[4600,400]],enemies:[[1250,30],[2900,30]],crawl:[],bossHP:0,tint:0xb5eaff},
+ 3:{ground:[[0,1200],[1290,1500],[2880,3040]],extra:[[400,180,350],[620,180,270],[1500,180,350],[1720,180,270],[3100,180,350],[3320,180,270]],gems:[[240,400],[480,310],[700,230],[1580,310],[1800,230],[2100,400],[3180,310],[3400,230],[4000,400],[4600,400]],enemies:[[950,35],[2400,35],[3900,35]],crawl:[1100,2650],bossHP:0,tint:0xffe5b5},
+ 4:{ground:[[0,900],[990,950],[2040,950],[3090,950],[4140,1780]],extra:[[500,160,350],[1300,160,350],[2300,160,350],[3400,160,350],[4500,160,350]],gems:[[240,400],[580,310],[1100,400],[1380,310],[2200,400],[2380,310],[3300,400],[3480,310],[4300,400],[4580,310]],enemies:[[800,25],[1850,25],[2900,25]],crawl:[350,1600,2600,3700,4700],bossHP:0,tint:0xdac4ff},
+ 5:{ground:[[0,5920]],extra:[[500,180,350],[1500,180,350],[2500,180,350],[3500,180,350]],gems:[[240,400],[580,310],[1000,400],[1580,310],[2000,400],[2580,310],[3000,400],[3580,310],[4000,400],[4500,400]],enemies:[[1200,35],[2200,35],[4200,35]],crawl:[2800],bossHP:12,tint:0xffe4a0}};
+ const d=layouts[id]??layouts[2];return {ledges:[...d.ground.map(([x,w])=>[x,w,GROUND]),...d.extra] as [number,number,number][],shards:d.gems as [number,number][],foes:d.enemies as [number,number][],checkpoints:[{x:1800,y:GROUND-4},{x:4270,y:GROUND-4}],gaps:d.ground.slice(0,-1).map(([x,w])=>x+w),snags:d.crawl,bossHP:d.bossHP,tint:d.tint};
+}
