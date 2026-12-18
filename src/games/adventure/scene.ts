@@ -6,7 +6,7 @@ type Enemy={sprite:Phaser.GameObjects.Sprite;x:number;range:number;hp:number;nex
 export type Hooks={keys:Set<Input>;pauseState:{paused:boolean};audio:ForestAudio;update:(s:Snapshot)=>void;finish:(r:Result)=>void;ready:()=>void;attemptId:string;ar:boolean};
 const H=540;
 export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
- const {ledges,shards,foes,checkpoints,gaps,snags,bossHP,tint}=getLevel(levelId);
+ const {ledges,shards,foes,checkpoints,gaps,snags,bossHP}=getLevel(levelId);
  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const viewWidth=()=>Math.max(250,Math.round(H*parent.clientWidth/Math.max(1,parent.clientHeight)));let W=viewWidth();
  class Forest extends Phaser.Scene{
@@ -16,7 +16,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
   hp=5; collected=0;kills=0;deaths=0;checkpoint=0;bossHP=bossHP; face=1; lastGround=0;lastJump=0;nextAttack=0;invulnerable=0;start=0;elapsed=0;lastPublish=0;ended=false;bossStarted=false; bossAttack=0;
   particles!:Phaser.GameObjects.Particles.ParticleEmitter; portal!:Phaser.GameObjects.Container; blade!:Phaser.GameObjects.Graphics; hint!:Phaser.GameObjects.Text; heroShadow!:Phaser.GameObjects.Ellipse;
   constructor(){super('forest');}
-  preload(){const root=import.meta.env.BASE_URL+'art/adventure/';this.load.image('forest',root+'forest-panorama.webp');this.load.image('mesk',root+'mesk.webp');preloadAnimations(this,root);}
+  preload(){const root=import.meta.env.BASE_URL+'art/adventure/';this.load.svg('forest',root+'valley-'+levelId+'.svg',{width:3200,height:540});this.load.image('mesk',root+'mesk.webp');preloadAnimations(this,root);}
   create(){
    this.physics.world.setBounds(0,0,WIDTH,H+240,true,true,true,false);
    this.cameras.main.setBounds(0,0,WIDTH,H);
@@ -25,13 +25,13 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
    // Distinct near foliage silhouettes move faster than the distant landscape.
    this.mid=this.add.graphics().setDepth(-7).setScrollFactor(.78,0);
    const foliage=new Phaser.Math.RandomDataGenerator(['panorama-near-layer']);
-   for(let x=90;x<WIDTH+1000;x+=foliage.between(165,430)){
+   for(let x=90;levelId===1&&x<WIDTH+1000;x+=foliage.between(165,430)){
     const y=foliage.between(335,445),h=foliage.between(70,145);
     this.mid.lineStyle(foliage.between(3,7),0x123d32,.52);this.mid.lineBetween(x,y+100,x+12,y-h);
     for(let j=0;j<5;j++){const yy=y-j*16;this.mid.fillStyle(0x164b37,.44);this.mid.fillEllipse(x-15-j*2,yy,48-j*5,17);this.mid.fillEllipse(x+28,yy-9,43-j*5,14);}
    }
    this.mist=this.add.graphics().setScrollFactor(0).setDepth(-8);
-   this.mist.fillStyle(0x09221b,.16);if(this.game.renderer.type===Phaser.WEBGL)this.mist.fillGradientStyle(0x0b2424,0x0b2424,0x09221b,0x09221b,.12,.12,.58,.58);this.mist.fillRect(0,0,W,H);
+   this.mist.fillStyle(0xffffff,0);this.mist.fillRect(0,0,W,H);
    const g=this.make.graphics({x:0,y:0});
    g.fillStyle(0xffffff);g.fillRect(0,0,8,8);g.generateTexture('solid',8,8);g.clear();
    // Four individually drawn foot/antenna positions give crawlers a real gait.
@@ -51,7 +51,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
    const rng=new Phaser.Math.RandomDataGenerator(['emerald-awakening']);
    for(const [x,w,y] of ledges){
     const p=this.platforms.create(x+w/2,y+18,'solid') as Phaser.Physics.Arcade.Image;p.setDisplaySize(w,36).refreshBody().setVisible(false);if(y!==GROUND){const body=p.body as Phaser.Physics.Arcade.StaticBody;body.checkCollision.left=false;body.checkCollision.right=false;body.checkCollision.down=false;}
-    const a=this.add.graphics().setDepth(-1);a.fillStyle(0x132a23);a.fillRoundedRect(x,y+4,w,(y===GROUND?H-y+40:32),10);a.fillGradientStyle(0x4a6940,0x273d30,0x112c25,0x112c25,1);a.fillRoundedRect(x+2,y+6,w-4,(y===GROUND?H-y+20:26),8);
+    const a=this.add.graphics().setDepth(-1);a.fillStyle(0x132a23);a.fillRoundedRect(x,y+4,w,(y===GROUND?H-y+40:32),10);a.fillGradientStyle([0x75b95a,0x64b8c4,0x9ac45c,0xb0a2e5,0xe0bb76][levelId-1],0x6c9972,0x456d58,0x456d58,1);a.fillRoundedRect(x+2,y+6,w-4,(y===GROUND?H-y+20:26),8);
     a.fillStyle(0x71974a);a.fillRoundedRect(x,y-3,w,13,6);a.lineStyle(2,0xc0d87c,.8);a.lineBetween(x+6,y-2,x+w-8,y-2);
     for(let n=10;n<w-12;n+=rng.between(20,48)){const yy=y+rng.between(14,y===GROUND?48:22);a.fillStyle(rng.pick([0x30573a,0x48644a,0x213b30]));a.fillRoundedRect(x+n,yy,rng.between(9,26),rng.between(5,15),3);if(rng.frac()>.41){if(n%3===0){const grass=this.add.graphics({x:x+n,y:y-2}).setDepth(0);grass.lineStyle(2,0x95b65d,.85);grass.lineBetween(0,0,-5,-rng.between(8,22));grass.lineBetween(0,0,7,-rng.between(8,19));if(!reduceMotion)this.tweens.add({targets:grass,angle:{from:-9,to:9},duration:rng.between(1100,2300),yoyo:true,repeat:-1,ease:'Sine.inOut'});}else{a.lineStyle(2,0x95b65d,.8);a.lineBetween(x+n,y-3,x+n-5,y-12);a.lineBetween(x+n,y-3,x+n+7,y-15);}}}
    }
@@ -79,7 +79,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
    this.player.body!.setOffset(this.player.width*.285,this.player.height*.16);
    this.physics.add.collider(this.player,this.platforms);
    this.cameras.main.startFollow(this.player,true,.12,.08,-Math.min(170,W*.12),0);
-   this.scale.on('resize',(size:Phaser.Structs.Size)=>{W=size.width;this.layoutBackground();this.mist.clear();this.mist.fillStyle(0x09221b,.16);if(this.game.renderer.type===Phaser.WEBGL)this.mist.fillGradientStyle(0x0b2424,0x0b2424,0x09221b,0x09221b,.12,.12,.58,.58);this.mist.fillRect(0,0,W,H);this.cameras.main.setFollowOffset(-Math.min(170,W*.12),0);});
+   this.scale.on('resize',(size:Phaser.Structs.Size)=>{W=size.width;this.layoutBackground();this.mist.clear();this.mist.fillStyle(0xffffff,0);this.mist.fillRect(0,0,W,H);this.cameras.main.setFollowOffset(-Math.min(170,W*.12),0);});
    for(const [x,range] of foes)this.enemies.push({sprite:this.add.sprite(x,GROUND-27,'crawler-0').setDisplaySize(65,54).setDepth(3).play('crawler-walk'),x,range,hp:1,nextHit:0,boss:false});
    if(bossHP>0){const guardian=this.add.sprite(BOSS_X,GROUND-86,'anim-guardian',0).setOrigin(.5,242/256-86/208).setDisplaySize(208,208).setDepth(4).play('guardian-idle');
    this.enemies.push({sprite:guardian,x:BOSS_X,range:150,hp:bossHP,nextHit:0,boss:true,bar:this.add.graphics().setDepth(6)});}
@@ -93,7 +93,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
   layoutBackground(){
    const tx=this.textures.get('forest').getSourceImage();
    const scale=Math.max(H/tx.height,W*2.0/tx.width);
-   this.bg.setTint(tint).setDisplaySize(tx.width*scale,tx.height*scale).setY(H*.5);
+   this.bg.setDisplaySize(tx.width*scale,tx.height*scale).setY(H*.5);
   }
   scrollBackground(){
    const progress=Phaser.Math.Clamp(this.cameras.main.scrollX/Math.max(1,WIDTH-W),0,1);
@@ -107,7 +107,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
    this.actor.setDisplaySize(134,134);
    parent.dataset.slide=String(active);
   }
-  publish(){hooks.update({hp:this.hp,shards:this.collected,enemies:this.kills,boss:this.bossHP,checkpoint:this.checkpoint,deaths:this.deaths,phase:this.bossHP===0?'exit':this.bossStarted?'boss':'forest',x:Math.round(this.player.x),time:Math.floor(this.elapsed/1000)});}
+  publish(){hooks.update({hp:this.hp,shards:this.collected,enemies:this.kills,boss:this.bossHP,checkpoint:this.checkpoint,deaths:this.deaths,phase:this.bossStarted&&this.bossHP>0?'boss':this.player.x>EXIT_X-300&&this.bossHP===0?'exit':'forest',x:Math.round(this.player.x),time:Math.floor(this.elapsed/1000)});}
   playState(state:MeskState){if(this.state===state)return;this.state=state;this.actor.play('mesk-'+state);parent.dataset.animation=state;}
   syncActor(){const p=this.player;this.actor.setPosition(p.x,p.y+48).setFlipX((this.state==='attack'?this.attackFacing:this.face)<0);}
   burst(x:number,y:number,count=8){if(!reduceMotion)this.particles.explode(count,x,y);}
@@ -155,7 +155,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
    if(p.y>H+100)this.respawn(time);
    const open=this.bossHP===0&&(levelId!==3||this.collected>=3);(this.portal.list[0] as Phaser.GameObjects.Ellipse).setFillStyle(open?0xc7ff8b:0x22574b,open?.86:.62);
    if(p.x>EXIT_X-65&&p.y>260&&open)this.finish(true);
-   this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'دوسي على زر الحركة يا مسك':'Hold the move button'):p.x>EXIT_X-180&&!open?(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first'):'');
+   this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'دوسي على زر الحركة يا مسك':'Hold the move button'):p.x>EXIT_X-180&&!open?(levelId===3?(hooks.ar?'اجمع ٣ جواهر':'Collect 3 gems'):(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first')):'');
    if(time-this.lastPublish>110){this.lastPublish=time;this.publish();}
   }
  }
