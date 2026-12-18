@@ -1,18 +1,19 @@
 import Phaser from 'phaser';
-import {WIDTH,GROUND,ledges,shards,foes,checkpoints,BOSS_X,EXIT_X,ARENA_START,ARENA_END,gaps,snags,type Input,type Snapshot,type Result} from './level';
+import {WIDTH,GROUND,getLevel,BOSS_X,EXIT_X,ARENA_START,ARENA_END,type Input,type Snapshot,type Result} from './level';
 import {ForestAudio} from './audio';
 import {createAnimations,preloadAnimations,attackFrame,type MeskState} from './animation';
 type Enemy={sprite:Phaser.GameObjects.Sprite;x:number;range:number;hp:number;nextHit:number;boss:boolean;hitUntil?:number;dead?:boolean;bar?:Phaser.GameObjects.Graphics};
 export type Hooks={keys:Set<Input>;pauseState:{paused:boolean};audio:ForestAudio;update:(s:Snapshot)=>void;finish:(r:Result)=>void;ready:()=>void;attemptId:string;ar:boolean};
 const H=540;
-export function launch(parent:HTMLElement,hooks:Hooks){
+export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
+ const {ledges,shards,foes,checkpoints,gaps,snags,bossHP,tint}=getLevel(levelId);
  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const viewWidth=()=>Math.max(250,Math.round(H*parent.clientWidth/Math.max(1,parent.clientHeight)));let W=viewWidth();
  class Forest extends Phaser.Scene{
   player!:Phaser.Physics.Arcade.Sprite; actor!:Phaser.GameObjects.Sprite; state:MeskState='idle'; attackFacing=1; attackHit=false; actionUntil=0; dyingUntil=0; wasGrounded=false; jumpUntil=0; lastDust=0; platforms!:Phaser.Physics.Arcade.StaticGroup;
   bg!:Phaser.GameObjects.Image; mid!:Phaser.GameObjects.Graphics; slideUntil=0; nextSlide=0; graceUntil=0; snagHits=new Set<number>(); mist!:Phaser.GameObjects.Graphics; enemies:Enemy[]=[];
   gems:Phaser.GameObjects.Image[]=[]; flags:Phaser.GameObjects.Container[]=[];
-  hp=5; collected=0;kills=0;deaths=0;checkpoint=0;bossHP=8; face=1; lastGround=0;lastJump=0;nextAttack=0;invulnerable=0;start=0;elapsed=0;lastPublish=0;ended=false;bossStarted=false; bossAttack=0;
+  hp=5; collected=0;kills=0;deaths=0;checkpoint=0;bossHP=bossHP; face=1; lastGround=0;lastJump=0;nextAttack=0;invulnerable=0;start=0;elapsed=0;lastPublish=0;ended=false;bossStarted=false; bossAttack=0;
   particles!:Phaser.GameObjects.Particles.ParticleEmitter; portal!:Phaser.GameObjects.Container; blade!:Phaser.GameObjects.Graphics; hint!:Phaser.GameObjects.Text; heroShadow!:Phaser.GameObjects.Ellipse;
   constructor(){super('forest');}
   preload(){const root=import.meta.env.BASE_URL+'art/adventure/';this.load.image('forest',root+'forest-panorama.webp');this.load.image('mesk',root+'mesk.webp');preloadAnimations(this,root);}
@@ -80,8 +81,8 @@ export function launch(parent:HTMLElement,hooks:Hooks){
    this.cameras.main.startFollow(this.player,true,.12,.08,-Math.min(170,W*.12),0);
    this.scale.on('resize',(size:Phaser.Structs.Size)=>{W=size.width;this.layoutBackground();this.mist.clear();this.mist.fillStyle(0x09221b,.16);if(this.game.renderer.type===Phaser.WEBGL)this.mist.fillGradientStyle(0x0b2424,0x0b2424,0x09221b,0x09221b,.12,.12,.58,.58);this.mist.fillRect(0,0,W,H);this.cameras.main.setFollowOffset(-Math.min(170,W*.12),0);});
    for(const [x,range] of foes)this.enemies.push({sprite:this.add.sprite(x,GROUND-27,'crawler-0').setDisplaySize(65,54).setDepth(3).play('crawler-walk'),x,range,hp:1,nextHit:0,boss:false});
-   const guardian=this.add.sprite(BOSS_X,GROUND-86,'anim-guardian',0).setOrigin(.5,242/256-86/208).setDisplaySize(208,208).setDepth(4).play('guardian-idle');
-   this.enemies.push({sprite:guardian,x:BOSS_X,range:150,hp:8,nextHit:0,boss:true,bar:this.add.graphics().setDepth(6)});
+   if(bossHP>0){const guardian=this.add.sprite(BOSS_X,GROUND-86,'anim-guardian',0).setOrigin(.5,242/256-86/208).setDisplaySize(208,208).setDepth(4).play('guardian-idle');
+   this.enemies.push({sprite:guardian,x:BOSS_X,range:150,hp:bossHP,nextHit:0,boss:true,bar:this.add.graphics().setDepth(6)});}
    const gate=this.add.graphics();gate.lineStyle(20,0x324b3e);gate.strokeRoundedRect(-47,-132,94,132,44);gate.lineStyle(4,0x92bb73);gate.strokeRoundedRect(-47,-132,94,132,44);const core=this.add.ellipse(0,-65,69,114,0x22574b,.62);this.portal=this.add.container(EXIT_X,GROUND,[core,gate]).setDepth(1);
    this.blade=this.add.graphics().setDepth(8);
    this.hint=this.add.text(0,0,'',{fontFamily:'system-ui, sans-serif',fontSize:'19px',fontStyle:'bold',color:'#e8ffd8',stroke:'#152e25',strokeThickness:5}).setOrigin(.5).setDepth(15);
@@ -92,7 +93,7 @@ export function launch(parent:HTMLElement,hooks:Hooks){
   layoutBackground(){
    const tx=this.textures.get('forest').getSourceImage();
    const scale=Math.max(H/tx.height,W*2.0/tx.width);
-   this.bg.setDisplaySize(tx.width*scale,tx.height*scale).setY(H*.5);
+   this.bg.setTint(tint).setDisplaySize(tx.width*scale,tx.height*scale).setY(H*.5);
   }
   scrollBackground(){
    const progress=Phaser.Math.Clamp(this.cameras.main.scrollX/Math.max(1,WIDTH-W),0,1);
@@ -115,7 +116,7 @@ export function launch(parent:HTMLElement,hooks:Hooks){
   hurt(time:number,source:number){if(time<this.invulnerable||this.ended||this.dyingUntil)return;if(this.slideUntil){this.slideUntil=0;this.slide(false);}this.hp--;this.invulnerable=time+1000;hooks.audio.effect('hit');this.player.setVelocity((this.player.x<source?-1:1)*260,-285);this.actionUntil=time+170;this.playState('hurt');this.burst(this.player.x,this.player.y,7);this.cameras.main.shake(90,.003);if(this.hp<=0)this.respawn(time);}
   respawn(time:number){if(this.dyingUntil)return;this.slideUntil=0;this.slide(false);this.dyingUntil=time+360;this.deaths++;if(this.player.y>H){this.player.y=H-45;this.syncActor();}this.player.setVelocity(0,0);(this.player.body as Phaser.Physics.Arcade.Body).allowGravity=false;this.playState('death');this.actor.setAlpha(1);this.publish();}
   restore(time:number){this.dyingUntil=0;this.hp=5;this.invulnerable=time+1000;this.actionUntil=0;this.nextAttack=time;this.attackHit=false;this.wasGrounded=false;this.graceUntil=time+1200;this.bossStarted=false;this.bossAttack=0;this.snagHits.clear();const cp=checkpoints[this.checkpoint-1];this.player.setPosition(cp?.x??105,(cp?.y??GROUND)-75).setVelocity(0,0);(this.player.body as Phaser.Physics.Arcade.Body).allowGravity=true;this.playState('idle');this.syncActor();this.cameras.main.flash(250,30,65,48,false);this.publish();if(this.deaths>=5)this.finish(false);}
-  finish(success:boolean){if(this.ended)return;this.ended=true;this.physics.pause();this.player.setVelocity(0,0);if(success)hooks.audio.effect('win');const stars=success?(this.deaths===0&&this.collected===shards.length?3:this.deaths<=2&&this.collected>=7?2:1):0;hooks.finish({gameId:'yumes-adventure',levelId:1,attemptId:hooks.attemptId,success,score:success?500+this.collected*50+this.kills*40+stars*100:0,stars,shards:this.collected,deaths:this.deaths,seconds:Math.floor(this.elapsed/1000)});}
+  finish(success:boolean){if(this.ended)return;this.ended=true;this.physics.pause();this.player.setVelocity(0,0);if(success)hooks.audio.effect('win');const stars=success?(this.deaths===0&&this.collected===shards.length?3:this.deaths<=2&&this.collected>=7?2:1):0;hooks.finish({gameId:'yumes-adventure',levelId,attemptId:hooks.attemptId,success,score:success?500+this.collected*50+this.kills*40+stars*100:0,stars,shards:this.collected,deaths:this.deaths,seconds:Math.floor(this.elapsed/1000)});}
   update(time:number,delta:number){
    if(!this.player||this.ended)return;if(hooks.pauseState.paused){this.physics.pause();this.player.setVelocity(0,0);return;}if(this.physics.world.isPaused)this.physics.resume();this.elapsed+=delta;const p=this.player,b=p.body as Phaser.Physics.Arcade.Body,k=hooks.keys;
    if(this.dyingUntil){if(time>=this.dyingUntil)this.restore(time);return;}
@@ -147,12 +148,12 @@ export function launch(parent:HTMLElement,hooks:Hooks){
    this.blade.clear();if(this.state==='attack'&&this.attackHit&&time<this.actionUntil-65){this.blade.lineStyle(9,0xe8ffac,.82);this.blade.beginPath();this.blade.arc(p.x+this.attackFacing*16,p.y,67,this.attackFacing===1?-1.1:2.04,this.attackFacing===1?1.1:4.24);this.blade.strokePath();this.blade.lineStyle(3,0xffffff,.9);this.blade.strokePath();}
    for(const gem of this.gems){if(gem.active&&Phaser.Math.Distance.Between(p.x,p.y,gem.x,gem.y)<49){gem.setActive(false).setVisible(false);this.collected++;this.burst(gem.x,gem.y,14);hooks.audio.effect('coin');}}
    checkpoints.forEach((cp,i)=>{if(this.checkpoint<i+1&&Math.abs(p.x-cp.x)<65&&p.y>260){this.checkpoint=i+1;this.hp=5;(this.flags[i].list[3] as Phaser.GameObjects.Image).clearTint();hooks.audio.effect('checkpoint');}});
-   for(const e of this.enemies){if(e.hp<=0)continue;const s=e.sprite;if(e.boss){if(this.bossStarted&&this.bossHP>0){const toward=Math.sign(p.x-s.x);s.x=Phaser.Math.Clamp(s.x+toward*delta*.075,4800,5500);s.setFlipX(toward>0);if(this.bossAttack===0)this.bossAttack=time+2000;if(time>=this.bossAttack){this.bossAttack=time+2300;s.play('guardian-slam');this.burst(s.x,GROUND-6,22);this.cameras.main.shake(100,.002);if(Math.abs(p.x-s.x)<200&&grounded)this.hurt(time,s.x);}const warn=this.bossAttack-time<650;if(warn){if(s.anims.currentAnim?.key!=='guardian-windup')s.play('guardian-windup');}else if(s.anims.currentAnim?.key!=='guardian-slam'||!s.anims.isPlaying)s.play('guardian-walk',true);s.setTint((e.hitUntil??0)>time?0xffe7b0:warn?0xffaa79:0xffffff);if(warn){this.blade.lineStyle(3,0xffb371,.8);this.blade.strokeEllipse(s.x,GROUND-5,380,24);}e.bar!.clear();e.bar!.fillStyle(0x142c24);e.bar!.fillRoundedRect(s.x-68,s.y-102,136,9,4);e.bar!.fillStyle(0xf5ae65);e.bar!.fillRoundedRect(s.x-68,s.y-102,136*e.hp/8,9,4);}}
+   for(const e of this.enemies){if(e.hp<=0)continue;const s=e.sprite;if(e.boss){if(this.bossStarted&&this.bossHP>0){const toward=Math.sign(p.x-s.x);s.x=Phaser.Math.Clamp(s.x+toward*delta*.075,4800,5500);s.setFlipX(toward>0);if(this.bossAttack===0)this.bossAttack=time+2000;if(time>=this.bossAttack){this.bossAttack=time+2300;s.play('guardian-slam');this.burst(s.x,GROUND-6,22);this.cameras.main.shake(100,.002);if(Math.abs(p.x-s.x)<200&&grounded)this.hurt(time,s.x);}const warn=this.bossAttack-time<650;if(warn){if(s.anims.currentAnim?.key!=='guardian-windup')s.play('guardian-windup');}else if(s.anims.currentAnim?.key!=='guardian-slam'||!s.anims.isPlaying)s.play('guardian-walk',true);s.setTint((e.hitUntil??0)>time?0xffe7b0:warn?0xffaa79:0xffffff);if(warn){this.blade.lineStyle(3,0xffb371,.8);this.blade.strokeEllipse(s.x,GROUND-5,380,24);}e.bar!.clear();e.bar!.fillStyle(0x142c24);e.bar!.fillRoundedRect(s.x-68,s.y-102,136,9,4);e.bar!.fillStyle(0xf5ae65);e.bar!.fillRoundedRect(s.x-68,s.y-102,136*e.hp/bossHP,9,4);}}
     else{if((e.hitUntil??0)<=time)s.clearTint();s.x=e.x+Math.sin(time/810+e.x)*e.range;s.setFlipX(Math.cos(time/810+e.x)>0);s.y=GROUND-27+Math.sin(time/140)*2;}
     if(Math.abs(p.x-s.x)<(e.boss?65:32)&&Math.abs(p.y-s.y)<(e.boss?99:44))this.hurt(time,s.x);
    }
    if(p.y>H+100)this.respawn(time);
-   const open=this.bossHP===0;(this.portal.list[0] as Phaser.GameObjects.Ellipse).setFillStyle(open?0xc7ff8b:0x22574b,open?.86:.62);
+   const open=this.bossHP===0&&(levelId!==3||this.collected>=3);(this.portal.list[0] as Phaser.GameObjects.Ellipse).setFillStyle(open?0xc7ff8b:0x22574b,open?.86:.62);
    if(p.x>EXIT_X-65&&p.y>260&&open)this.finish(true);
    this.hint.setPosition(p.x,p.y-74).setText(p.x<330?(hooks.ar?'دوسي على زر الحركة يا مسك':'Hold the move button'):p.x>EXIT_X-180&&!open?(hooks.ar?'اهزم الحارس أولاً':'Defeat the guardian first'):'');
    if(time-this.lastPublish>110){this.lastPublish=time;this.publish();}
