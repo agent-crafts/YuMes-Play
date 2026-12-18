@@ -1,10 +1,8 @@
 name: Build and deploy YuMes Play
 on:
-  pull_request:
-    branches: [main]
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, closed, ready_for_review]
+  workflow_run:
+    workflows: [YuMes Play CI]
+    types: [completed]
   push:
     branches: [main]
   # Manual publishing also rebuilds all open same-repository previews.
@@ -12,23 +10,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.event.pull_request.number) || 'pages-publish' }}
+  group: pages-publish
   cancel-in-progress: false
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - run: npm ci
-      - run: npm run build
   inventory:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -44,7 +30,8 @@ jobs:
           matrix=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" | jq -sc --arg repo "$REPO" '[.[][] | select(.head.repo.full_name == $repo) | {number,sha:.head.sha}]')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
   production:
-    if: github.event_name != 'pull_request'
+    needs: inventory
+    if: needs.inventory.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -93,7 +80,7 @@ jobs:
           path: dist
   assemble:
     needs: [production, inventory, previews]
-    if: always() && needs.production.result == 'success' && needs.inventory.result == 'success'
+    if: always() && needs.production.result == 'success' && needs.inventory.result == 'success' && (needs.previews.result == 'success' || needs.previews.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
