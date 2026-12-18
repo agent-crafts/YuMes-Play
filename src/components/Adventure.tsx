@@ -4,6 +4,23 @@ import {ForestAudio} from '../games/adventure/audio';
 import {levelTitles,type Input,type Snapshot,type Result} from '../games/adventure/level';
 import {saveResult} from '../core/journey';
 import './adventure.css';
+const spokenArabic:Record<string,string>={
+  "برافو يا مسك! عملتيها!": "بْرَافُو يَا مِسْك! عَمَلْتِيهَا!",
+  "معلش يا مسك، حاولي تاني!": "مَعْلِشّ يَا مِسْك، حَاوْلِي تَانِي!",
+  "الله عليكي يا مسك!": "اللَّه عَلِيكِي يَا مِسْك!",
+  "يلا يا مسك، حاولي تاني!": "يَلَّا يَا مِسْك، حَاوْلِي تَانِي!",
+  "متخافيش يا مسك، إنتِ قدها!": "مَتْخَافِيش يَا مِسْك، إِنْتِي أَدَّهَا!",
+  "خلي بالك من نفسك يا مسك!": "خَلِّي بَالِك مِنْ نَفْسِك يَا مِسْك!",
+  "سلامتك يا مسك، كمّلي!": "سَلَامْتِك يَا مِسْك، كَمِّلِي!",
+  "جدعة يا مسك!": "جَدْعَة يَا مِسْك!",
+  "برافو عليكي يا مسك!": "بْرَافُو عَلِيكِي يَا مِسْك!",
+  "عاش يا مسك!": "عَاش يَا مِسْك!",
+  "أيوه كده يا بطلة!": "أَيْوَه كِدَه يَا بَطَلَة!",
+  "يلا يا مسك، ورّينا شطارتك!": "يَلَّا يَا مِسْك، وَرِّينَا شَطَارْتِك!",
+  "جاهزة يا مسك؟ يلا نكمّل!": "جَاهْزَة يَا مِسْك؟ يَلَّا نْكَمِّل!",
+  "كمّلي يا مسك، إحنا معاكي!": "كَمِّلِي يَا مِسْك، إِحْنَا مَعَاكِي!",
+  "بصي إنتِ وصلتي لفين!": "بُصِّي إِنْتِي وِصِلْتِي لِفِين!"
+};
 const initial:Snapshot={hp:5,shards:0,enemies:0,boss:8,checkpoint:0,deaths:0,phase:'forest',x:105,time:0};
 export function Adventure({ar,onExit,levelId=1}:{ar:boolean;onExit:()=>void;levelId?:number}){
  const root=useRef<HTMLDivElement>(null), input=useRef(new Set<Input>()), audio=useRef<ForestAudio|null>(null), game=useRef<import('phaser').Game|null>(null);
@@ -17,7 +34,7 @@ export function Adventure({ar,onExit,levelId=1}:{ar:boolean;onExit:()=>void;leve
  const t=(en:string,arabic:string)=>ar?arabic:en;
  const [cheer,setCheer]=useState('');
  const previous=useRef(initial), lastCheer=useRef(-20), unlocked=useRef(false), sequence=useRef(0), idleSince=useRef(0);
- const speak=(line:string)=>{if(!unlocked.current||muted||!('speechSynthesis' in window))return;const synth=window.speechSynthesis;if(synth.speaking||synth.pending)synth.cancel();const lang=ar?'ar-EG':'en-US';const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase()===lang.toLowerCase())??synth.getVoices().find(v=>v.lang.toLowerCase()===lang.toLowerCase())??synth.getVoices().find(v=>v.lang.toLowerCase().startsWith(ar?'ar':'en'));const u=new SpeechSynthesisUtterance(line);u.lang=lang;if(voice)u.voice=voice;u.volume=1;u.rate=.98;u.pitch=1.05;synth.resume();synth.speak(u);};
+ const speak=(line:string)=>{if(!unlocked.current||muted||!('speechSynthesis' in window))return;const synth=window.speechSynthesis;if(synth.speaking||synth.pending)synth.cancel();const lang=ar?'ar-EG':'en-US';const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase()===lang.toLowerCase())??synth.getVoices().find(v=>v.lang.toLowerCase()===lang.toLowerCase())??synth.getVoices().find(v=>v.lang.toLowerCase().startsWith(ar?'ar':'en'));const u=new SpeechSynthesisUtterance(ar?(spokenArabic[line]??line):line);u.lang=lang;if(voice)u.voice=voice;u.volume=1;u.rate=ar?.90:.98;u.pitch=1.05;synth.resume();synth.speak(u);};
  useEffect(()=>{previous.current=initial;lastCheer.current=-20;idleSince.current=0;sequence.current=0;setCheer('');return()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();};},[attempt,ar]);
  useEffect(()=>{if(paused||exit||muted||result||!ready){if('speechSynthesis' in window)window.speechSynthesis.cancel();} },[paused,exit,muted,result,ready]);
  useEffect(()=>{if(!ready||paused||exit)return;const old=previous.current;previous.current=state;if(Math.abs(state.x-old.x)>2)idleSince.current=state.time;
@@ -54,7 +71,7 @@ export function Adventure({ar,onExit,levelId=1}:{ar:boolean;onExit:()=>void;leve
  const release=(e:React.PointerEvent<HTMLDivElement>)=>{touch.current.delete(e.pointerId);};
  const gestureDown=(e:React.PointerEvent<HTMLDivElement>)=>{if(!ready||paused||exit||result)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touch.current.set(e.pointerId,{x:e.clientX,y:e.clientY,moved:false,timer:0});};
  const gestureMove=(e:React.PointerEvent<HTMLDivElement>)=>{const p=touch.current.get(e.pointerId);if(!p||p.moved)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dy)>=25&&Math.abs(dy)>Math.abs(dx)){p.moved=true;pulse(dy<0?'jump':'slide',210);}};
- const buttonDown=(e:React.PointerEvent<HTMLButtonElement>,key:Input)=>{if(!ready||paused||exit||result)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);if(!unlocked.current){unlocked.current=true;if(cheer)speak(cheer);}if(!muted)audio.current?.start();if(key==='attack'||key==='jump')pulse(key,190);else input.current.add(key);};
+ const buttonDown=(e:React.PointerEvent<HTMLButtonElement>,key:Input)=>{if(!ready||paused||exit||result)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);if(!unlocked.current){unlocked.current=true;speak(cheer||(ar?'يلا يا مسك، ورّينا شطارتك!':'Come on Mesk, you can do it!'));}if(!muted)audio.current?.start();if(key==='attack'||key==='jump')pulse(key,190);else input.current.add(key);};
  const stopMove=(key:Input)=>{input.current.delete(key);};
  const restart=()=>setAttempt(a=>a+1);
  return <section className="adventure" onClickCapture={e=>{if(Date.now()<swallowClickUntil.current){e.preventDefault();e.stopPropagation();}}} aria-label={t('YuMes Adventure game','لعبة مغامرة YuMes')}>
