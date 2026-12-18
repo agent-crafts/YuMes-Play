@@ -1,5 +1,5 @@
 export const worlds: Record<string,{en:string;ar:string;colors:[string,string];symbol:string;levels:number}> = {
- 'yumes-adventure':{en:'Emerald Forest',ar:'غابة الزمرد',colors:['#13231d','#ceef90'],symbol:'✦',levels:50},
+ 'yumes-adventure':{en:'Emerald Valley',ar:'وادي الزمرد',colors:['#d9f2c5','#256e4b'],symbol:'✦',levels:50},
  'neon-rush':{en:'Neon City',ar:'مدينة النيون',colors:['#101b38','#49e9ff'],symbol:'⚡',levels:50},
  'mind-flip':{en:'Memory Forest',ar:'غابة الذاكرة',colors:['#13231d','#ceef90'],symbol:'✦',levels:50},
  'color-panic':{en:'Color Islands',ar:'جزر الألوان',colors:['#321c48','#ffb5ef'],symbol:'◆',levels:50},
