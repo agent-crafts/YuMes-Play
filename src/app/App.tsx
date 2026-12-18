@@ -5,6 +5,7 @@ import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
 import { loadPreferences, savePreferences } from '../core/preferences';
 import { themes, type Theme } from '../core/themes';
+import { NeonRush } from '../games/neon-rush/NeonRush';
 import { Brand } from '../components/Brand';
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
@@ -84,7 +85,7 @@ export function App() {
    </main>
   </div>
   {navItems(true)}
-  {selected&&<Modal title={selected.title} closeLabel={t.close} onClose={()=>setSelected(null)}><GameArt category={selected.category}/><p className="modal-game-description">{selected.description[prefs.locale]}</p><div className="game-status"><i/>{t.inDevelopment}</div><GameJourney key={selected.id} game={selected} ar={ar}/><p>{t.detailSub}</p><button className="primary-button full-button" onClick={()=>toggleSaved(selected.id)}><Bookmark size={19} fill={prefs.saved.includes(selected.id)?'currentColor':'none'}/>{prefs.saved.includes(selected.id)?t.unsaveGame:t.watch}</button></Modal>}
+  {selected&&<Modal title={selected.title} closeLabel={t.close} onClose={()=>setSelected(null)}>{selected.id==='neon-rush'?<NeonRush ar={ar}/>:<><GameArt category={selected.category}/><p className="modal-game-description">{selected.description[prefs.locale]}</p><div className="game-status"><i/>{t.inDevelopment}</div><GameJourney key={selected.id} game={selected} ar={ar}/><p>{t.detailSub}</p><button className="primary-button full-button" onClick={()=>toggleSaved(selected.id)}><Bookmark size={19} fill={prefs.saved.includes(selected.id)?'currentColor':'none'}/>{prefs.saved.includes(selected.id)?t.unsaveGame:t.watch}</button></>}</Modal>}
   {panel==='themes'&&<Modal title={t.theme} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.themeSub}</p><ThemePicker theme={prefs.theme} locale={prefs.locale} t={t} onChange={changeTheme}/><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
   {panel==='install'&&<Modal title={t.installTitle} closeLabel={t.close} onClose={()=>setPanel(null)}><p>{t.installSub}</p><p>{ios?(ar?'افتح الموقع في Safari، واضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية.':'Open in Safari, tap Share, then Add to Home Screen.'):(ar?'افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية إذا كان الخيار متاحًا.':'Open your browser menu and choose Install app or Add to Home screen if available.')}</p><button className="primary-button full-button" onClick={()=>setPanel(null)}>{t.close}</button></Modal>}
  </div>;
