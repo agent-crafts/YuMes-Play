@@ -6,7 +6,7 @@ const zones = ['Green Valley','Flower Fields','Sunny Hills','Rainbow Road'];
 const colors = ['#ff9e35','#f8cf42','#ff875c','#b77cf5'];
 const key = 'yumes.neon-rush.v1:' + location.pathname;
 function readBest(): number { try { return Math.max(0, Number(localStorage.getItem(key)) || 0); } catch { return 0; } }
-export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
+export function LegacyNeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
  const canvas = useRef<HTMLCanvasElement>(null);
  const input = useRef({ lane: 0, phase: false, boost: false, paused: false });
  const [mode,setMode] = useState<Mode>('campaign');
@@ -96,3 +96,5 @@ export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
  {!active&&<div className="rush-overlay"><div className="rush-menu"><small style={{fontWeight:900,letterSpacing:2}}>YUMES PLAY ORIGINAL</small><div style={{fontSize:54}}>🏎️</div><h2>YUMES<br/>RUSH</h2><p style={{fontWeight:800}}>{paused?(ar?'متوقف مؤقتًا':'Paused'):status==='won'?(ar?'أحسنت!':'Amazing!'):status==='lost'?(ar?'حاول مرة أخرى':'Great try!'):(ar?'مغامرات في الوادي الأخضر':'Little Roads. Big Adventures.')}</p><div style={{fontWeight:900}}>🏆 {best} {status==='menu'?'': ' · 🟡 '+hud.coins}</div>{paused?<button onClick={togglePause}>{ar?'استكمال':'Resume'}</button>:<><button onClick={()=>start('campaign')}>▶ {ar?'العب الآن':'Play adventure'}</button><button className="rush-secondary" onClick={()=>start('endless')}>{ar?'سباق بلا نهاية':'Endless ride'}</button></>}<button className="rush-secondary" onClick={onExit}>{ar?'رجوع':'Back to games'}</button></div></div>}
  </section>;
 }
+
+export { Environment as NeonRush } from './Environment';
