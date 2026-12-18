@@ -1,11 +1,11 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Pause,Play,RotateCcw,Volume2,VolumeX,Heart,Leaf,Flag,Star,ArrowRight,Swords} from 'lucide-react';
 import {ForestAudio} from '../games/adventure/audio';
-import type {Input,Snapshot,Result} from '../games/adventure/level';
+import {levelTitles,type Input,type Snapshot,type Result} from '../games/adventure/level';
 import {saveResult} from '../core/journey';
 import './adventure.css';
 const initial:Snapshot={hp:5,shards:0,enemies:0,boss:8,checkpoint:0,deaths:0,phase:'forest',x:105,time:0};
-export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
+export function Adventure({ar,onExit,levelId=1}:{ar:boolean;onExit:()=>void;levelId?:number}){
  const root=useRef<HTMLDivElement>(null), input=useRef(new Set<Input>()), audio=useRef<ForestAudio|null>(null), game=useRef<import('phaser').Game|null>(null);
  const pauseState=useRef({paused:false});
  const swallowClickUntil=useRef(0);
@@ -39,7 +39,7 @@ export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
   let disposed=false;const sound=new ForestAudio();audio.current=sound;let instance:import('phaser').Game|undefined;
   setReady(false);setPaused(false);setExit(false);setResult(null);setError(false);setState(initial);swallowClickUntil.current=0;clearControls();
   const attemptId=globalThis.crypto?.randomUUID?.()??String(Date.now())+'-'+attempt;
-  void import('../games/adventure/scene').then(({launch})=>{if(disposed||!root.current)return;instance=launch(root.current,{keys:input.current,pauseState:pauseState.current,audio:sound,ar,attemptId,ready:()=>{if(!disposed)setReady(true);},update:s=>{if(!disposed)setState(s);},finish:r=>{if(disposed)return;input.current.clear();if(r.success)saveResult(r.gameId,r.levelId,{score:r.score,stars:r.stars,shards:r.shards});setResult(r);}});game.current=instance;}).catch(()=>{if(!disposed)setError(true);});
+  void import('../games/adventure/scene').then(({launch})=>{if(disposed||!root.current)return;instance=launch(root.current,{keys:input.current,pauseState:pauseState.current,audio:sound,ar,attemptId,ready:()=>{if(!disposed)setReady(true);},update:s=>{if(!disposed)setState(s);},finish:r=>{if(disposed)return;input.current.clear();if(r.success)saveResult(r.gameId,r.levelId,{score:r.score,stars:r.stars,shards:r.shards});setResult(r);}},levelId);game.current=instance;}).catch(()=>{if(!disposed)setError(true);});
   return()=>{disposed=true;clearControls();instance?.destroy(true);game.current=null;sound.destroy();audio.current=null;};
  },[attempt,ar]);
  useLayoutEffect(()=>{pauseState.current.paused=paused||exit||!!result;const sound=audio.current;if(!sound)return;sound.muted=muted;if(paused||result||exit||muted)sound.pause();else if(ready)sound.start();if(paused||exit||result){clearControls();game.current?.scene.pause('forest');}else if(ready)game.current?.scene.resume('forest');},[paused,exit,result,muted,ready]);
@@ -58,7 +58,7 @@ export function Adventure({ar,onExit}:{ar:boolean;onExit:()=>void}){
  const stopMove=()=>{input.current.delete('right');};
  const restart=()=>setAttempt(a=>a+1);
  return <section className="adventure" onClickCapture={e=>{if(Date.now()<swallowClickUntil.current){e.preventDefault();e.stopPropagation();}}} aria-label={t('YuMes Adventure game','لعبة مغامرة YuMes')}>
- <header className="adventure-top"><div><span className="adventure-eyebrow">{t('EMERALD FOREST • LEVEL 01','غابة الزمرد • المستوى ١')}</span><h2>{t('The Emerald Awakening','صحوة الزمرد')}</h2></div><div className="adventure-actions"><button aria-label={t('Sound','الصوت')} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX/>:<Volume2/>}</button><button aria-label={t('Pause','إيقاف مؤقت')} onClick={()=>setPaused(p=>!p)} disabled={!!result}>{paused?<Play/>:<Pause/>}</button><button aria-label={t('Exit level','خروج من المستوى')} onClick={()=>result?onExit():setExit(true)}>×</button></div></header>
+ <header className="adventure-top"><div><span className="adventure-eyebrow">{t('EMERALD VALLEY • LEVEL '+levelId,'وادي الزمرد • المستوى '+levelId)}</span><h2>{levelTitles[levelId-1][ar?1:0]}</h2></div><div className="adventure-actions"><button aria-label={t('Sound','الصوت')} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX/>:<Volume2/>}</button><button aria-label={t('Pause','إيقاف مؤقت')} onClick={()=>setPaused(p=>!p)} disabled={!!result}>{paused?<Play/>:<Pause/>}</button><button aria-label={t('Exit level','خروج من المستوى')} onClick={()=>result?onExit():setExit(true)}>×</button></div></header>
  <div className="adventure-hud" dir="ltr" data-position={state.x} data-checkpoint={state.checkpoint} data-boss={state.boss} data-phase={state.phase} data-health={state.hp}><span className="hearts" aria-label={state.hp+' health'}>{Array.from({length:5},(_,i)=><Heart key={i} size={19} fill={i<state.hp?'#fa9d85':'none'} color={i<state.hp?'#fa9d85':'#52685d'}/>)}</span><span><Leaf size={17}/>{state.shards}/10</span><span><Flag size={16}/>{state.checkpoint}/2</span><span>{Math.floor(state.time/60)}:{String(state.time%60).padStart(2,'0')}</span></div>
  <div className="adventure-meter"><i style={{width:Math.min(100,state.x/5700*100)+'%'}}/></div>
  <div className="adventure-viewport" dir="ltr"><div ref={root} className="adventure-canvas" aria-label="Emerald Forest gameplay"/><div className="gesture-surface" aria-label={t('Swipe up to jump, down to crawl','اسحب لفوق عشان تنط، ولتحت عشان تزحف')} onContextMenu={e=>e.preventDefault()} onPointerDown={gestureDown} onPointerMove={gestureMove} onPointerUp={e=>release(e)} onPointerCancel={e=>release(e)} onLostPointerCapture={e=>release(e)}/>
