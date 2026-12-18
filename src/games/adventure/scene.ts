@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {decorate} from './scenery';
 import {WIDTH,GROUND,getLevel,BOSS_X,EXIT_X,ARENA_START,ARENA_END,type Input,type Snapshot,type Result} from './level';
 import {ForestAudio} from './audio';
 import {createAnimations,preloadAnimations,attackFrame,type MeskState} from './animation';
@@ -44,7 +45,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
     g.generateTexture('crawler-'+i,64,52);g.clear();
    }
    g.fillStyle(0xfff5b1);g.fillCircle(5,5,5);g.generateTexture('spark-particle',10,10);g.clear();
-   g.fillStyle(0xd2ff94,.17);g.fillCircle(24,24,24);g.fillStyle(0x8afc9d,.5);g.fillCircle(24,24,16);g.fillStyle(0xd7ffb1);g.fillPoints([{x:24,y:5},{x:36,y:22},{x:24,y:43},{x:12,y:22}],true);g.fillStyle(0x80c878);g.fillTriangle(24,5,36,22,24,43);g.lineStyle(2,0xfffbd1);g.strokePoints([{x:24,y:5},{x:36,y:22},{x:24,y:43},{x:12,y:22}],true);g.generateTexture('shard',48,48);g.destroy();
+   g.fillStyle(0xd2ff94,.17);g.fillCircle(24,24,24);g.fillStyle(0x8afc9d,.5);g.fillCircle(24,24,16);g.fillStyle(0xff8ee9);g.fillPoints([{x:24,y:5},{x:36,y:22},{x:24,y:43},{x:12,y:22}],true);g.fillStyle(0xd02baf);g.fillTriangle(24,5,36,22,24,43);g.lineStyle(2,0xfffbd1);g.strokePoints([{x:24,y:5},{x:36,y:22},{x:24,y:43},{x:12,y:22}],true);g.generateTexture('shard',48,48);g.destroy();
    createAnimations(this);
    this.particles=this.add.particles(0,0,'spark-particle',{emitting:false,lifespan:{min:180,max:520},speed:{min:35,max:150},angle:{min:190,max:350},scale:{start:.65,end:0},alpha:{start:1,end:0},gravityY:170,tint:[0xe7ffa3,0x98c05e,0xffd88e]}).setDepth(7);
    this.platforms=this.physics.add.staticGroup();
@@ -56,6 +57,7 @@ export function launch(parent:HTMLElement,hooks:Hooks,levelId=1){
     for(let n=10;n<w-12;n+=rng.between(20,48)){const yy=y+rng.between(14,y===GROUND?48:22);a.fillStyle(rng.pick([0x30573a,0x48644a,0x213b30]));a.fillRoundedRect(x+n,yy,rng.between(9,26),rng.between(5,15),3);if(rng.frac()>.41){if(n%3===0){const grass=this.add.graphics({x:x+n,y:y-2}).setDepth(0);grass.lineStyle(2,0x95b65d,.85);grass.lineBetween(0,0,-5,-rng.between(8,22));grass.lineBetween(0,0,7,-rng.between(8,19));if(!reduceMotion)this.tweens.add({targets:grass,angle:{from:-9,to:9},duration:rng.between(1100,2300),yoyo:true,repeat:-1,ease:'Sine.inOut'});}else{a.lineStyle(2,0x95b65d,.8);a.lineBetween(x+n,y-3,x+n-5,y-12);a.lineBetween(x+n,y-3,x+n+7,y-15);}}}
    }
    for(let i=0;i<65;i++){const x=rng.between(0,WIDTH),y=rng.between(40,405);const light=this.add.circle(x,y,rng.realInRange(1,3),0xe2f7ac,rng.realInRange(.2,.7)).setDepth(-2);this.tweens.add({targets:light,y:y-16,alpha:.12,duration:rng.between(1100,2400),yoyo:true,repeat:-1});}
+   decorate(this,levelId,WIDTH,GROUND,ledges,reduceMotion);
    this.gems=shards.map(([x,y])=>{const gem=this.add.image(x,y,'shard').setDisplaySize(38,38);this.tweens.add({targets:gem,y:y-6,duration:730,yoyo:true,repeat:-1,ease:'Sine.inOut'});return gem;});
    for(const cp of checkpoints){const base=this.add.ellipse(0,-2,60,12,0x457b46),pole=this.add.rectangle(0,-45,5,85,0x9eae70),halo=this.add.circle(0,-78,17,0x5a9d76,.25),crystal=this.add.image(0,-78,'shard').setDisplaySize(36,36).setTint(0x669a77);this.flags.push(this.add.container(cp.x,cp.y,[base,pole,halo,crystal]));}
    // A readable warning appears before each mandatory jump and overhead slide.
