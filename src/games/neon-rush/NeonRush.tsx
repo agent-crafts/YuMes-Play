@@ -18,7 +18,7 @@ export function NeonRush({ ar, onExit }: { ar: boolean; onExit: () => void }) {
  const drag = useRef<number | null>(null);
  const steer = (x:number, element:HTMLCanvasElement) => { const bounds=element.getBoundingClientRect(); input.current.lane=Math.max(-1,Math.min(1,((x-bounds.left)/bounds.width-.5)/.22)); };
  const move = (d:number) => { input.current.lane = Math.max(-1,Math.min(1,input.current.lane+d)); };
- const start = (m:Mode) => { drag.current=null;input.current={lane:0,phase:false,boost:false,paused:false};setPaused(false);setMode(m);setHud({score:0,distance:0,hp:3,energy:100,combo:1,zone:0});setStatus('playing');setRun(n=>n+1); };
+ const start = (m:Mode) => { drag.current=null;input.current={lane:0,phase:false,boost:false,paused:false};setPaused(false);setMode(m);setHud({score:0,distance:0,hp:3,energy:100,combo:1,zone:0,coins:0});setStatus('playing');setRun(n=>n+1); };
  const togglePause = () => { drag.current=null;input.current.paused=!input.current.paused;setPaused(input.current.paused); };
  useEffect(()=>{
   if (!run) return;
