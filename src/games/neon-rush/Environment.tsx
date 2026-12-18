@@ -1,3 +1,4 @@
+// Standalone environment showcase.
 import { useEffect, useRef } from 'react';
 
 type V = [number,number,number];
