@@ -2,12 +2,9 @@ name: Build and deploy YuMes Play
 on:
   pull_request:
     branches: [main]
-  workflow_run:
-    workflows: [Build and deploy YuMes Play]
-    types: [completed]
   pull_request_target:
     branches: [main]
-    types: [closed]
+    types: [opened, synchronize, reopened, closed, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -30,7 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run build
   inventory:
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,7 +43,7 @@ jobs:
           matrix=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" | jq -sc --arg repo "$REPO" '[.[][] | select(.head.repo.full_name == $repo) | {number,sha:.head.sha}]')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
   production:
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -135,7 +132,5 @@ jobs:
       - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_attempt }}
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
