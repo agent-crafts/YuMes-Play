@@ -129,7 +129,7 @@
 
 .resume-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 360px));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 280px));
   gap: 16px;
 }
 .resume-card {
@@ -147,7 +147,7 @@
   cursor: pointer;
 }
 .resume-art {
-  height: 160px;
+  height: 120px;
   overflow: hidden;
 }
 .resume-art .game-art {
