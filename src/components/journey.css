@@ -172,7 +172,7 @@
   padding: 0 10px 9px;
 }
 .resume-actions .primary-button, .resume-details {
-  flex: 1;
+  flex: 0 1 auto;
   justify-content: center;
 }
 .resume-details {
@@ -184,6 +184,21 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  padding: 10px;
+  padding: 6px 10px;
   cursor: pointer;
+}
+
+.resume-actions .primary-button,
+.resume-actions .resume-details {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.25;
+  gap: 5px;
+  border-radius: 8px;
+}
+.resume-actions svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
