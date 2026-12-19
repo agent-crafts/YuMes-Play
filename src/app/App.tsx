@@ -4,7 +4,6 @@ import {
   ArrowDownToLine,
   Bookmark,
   ChevronRight,
-  CircleUserRound,
   Coins,
   Gamepad2,
   Globe2,
@@ -37,7 +36,7 @@ const nav = [
   { id: 'home', icon: House },
   { id: 'games', icon: Gamepad2 },
   { id: 'journey', icon: Route },
-  { id: 'profile', icon: CircleUserRound },
+  { id: 'settings', icon: Settings },
 ] as const;
 type Page = (typeof nav)[number]['id'];
 type Filter = 'allGames' | 'saved' | GameCategory;
@@ -47,6 +46,7 @@ type InstallEvent = Event & {
 };
 function getPage(): Page {
   const route = location.hash.slice(1);
+  if (route === 'profile') return 'settings';
   return nav.some((item) => item.id === route) ? (route as Page) : 'home';
 }
 function SectionHeading({
@@ -200,7 +200,7 @@ export function App() {
       filter === 'allGames' ||
       (filter === 'saved' ? prefs.saved.includes(g.id) : g.category === filter),
   );
-  const mobileNav = nav.filter(({ id }) => id !== 'profile');
+  const mobileNav = nav.filter(({ id }) => id !== 'settings');
   const navItems = (mobile: boolean) => (
     <nav className={mobile ? 'bottom-nav' : 'desktop-nav'} aria-label={t.mainNav}>
       {(mobile ? mobileNav : nav).map(({ id, icon: Icon }) => (
@@ -267,9 +267,9 @@ export function App() {
             )}
             <button
               className="avatar"
-              aria-label={t.profile}
-              title={t.profile}
-              onClick={() => navigate('profile')}
+              aria-label={t.settings}
+              title={t.settings}
+              onClick={() => navigate('settings')}
             >
               <Settings size={22} />
             </button>
@@ -418,32 +418,12 @@ export function App() {
               <Journey ar={ar} onOpen={openGame} />
             </section>
           )}
-          {!gameRoute.startsWith('#game/') && page === 'profile' && (
+          {!gameRoute.startsWith('#game/') && page === 'settings' && (
             <section className="page-section">
-              <h1>{t.profileTitle}</h1>
-              <p className="page-subtitle">{t.local}</p>
-              <div className="profile-card surface">
-                <div className="profile-avatar">
-                  <CircleUserRound size={46} />
-                </div>
-                <h2>{t.guest}</h2>
-                <div className="profile-stats">
-                  <div>
-                    <strong>1</strong>
-                    <span>{t.level}</span>
-                  </div>
-                  <div>
-                    <strong>0</strong>
-                    <span>{t.xp}</span>
-                  </div>
-                  <div>
-                    <strong>0</strong>
-                    <span>{t.coins}</span>
-                  </div>
-                </div>
-              </div>
+              <h1>{t.settings}</h1>
+              <p className="page-subtitle">{t.settingsSub}</p>
               <div className="settings-card surface">
-                <SectionHeading title={t.settings} />
+                <SectionHeading title={t.preferences} />
                 <button className="setting-row" onClick={toggleLanguage}>
                   <Globe2 size={22} />
                   <span>{t.language}</span>
@@ -454,21 +434,20 @@ export function App() {
                   <span>{t.theme}</span>
                   <strong>{themes.find((x) => x.id === prefs.theme)?.name}</strong>
                 </button>
+              </div>
+              <div className="settings-card surface">
+                <SectionHeading title={t.application} />
                 {!standalone && (
                   <button className="setting-row" onClick={install}>
                     <ArrowDownToLine size={22} />
                     <span>{t.install}</span>
-                    <ChevronRight size={18} />
+                    <ChevronRight size={18} className="direction-icon" />
                   </button>
                 )}
-              </div>
-              <div className="daily-card surface">
-                <span className="daily-icon">
-                  <Trophy size={26} />
-                </span>
-                <div>
-                  <h2>{t.achievements}</h2>
-                  <p>{t.achievementsSub}</p>
+                <div className="setting-row">
+                  <Gamepad2 size={22} />
+                  <span>{t.aboutApp}</span>
+                  <strong>YuMes Play</strong>
                 </div>
               </div>
             </section>
