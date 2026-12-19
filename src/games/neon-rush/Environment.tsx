@@ -14,6 +14,29 @@ export function Environment({onExit,world='valley',preview=false}:{ar:boolean;on
  const forest=world==='forest',island=world==='island',desert=world==='desert',snow=world==='snow',flowers=world==='flowers',city=world==='city',nile=world==='nile',coastal=world==='coastal',alpine=world==='alpine',arabian=world==='arabian',future=world==='future',urban=coastal||alpine||arabian||future,candy=world==='candy',dino=world==='dino',sky=world==='sky',ocean=world==='ocean',magic=world==='magic',space=world==='space',fantasy=candy||dino||sky||ocean||magic||space;
  const road=fantasy?(z:number)=>5*Math.sin(z*.05):urban?(z:number)=>4*Math.sin(z*.045):city?(z:number)=>2.5*Math.sin(z*.035):nile?(z:number)=>3*Math.sin(z*.045):flowers?(z:number)=>7*Math.sin(z*.07)+2*Math.cos(z*.15):desert?(z:number)=>11*Math.sin(z*.038)+5*Math.sin(z*.09):snow?(z:number)=>13*Math.sin(z*.065)+4*Math.sin(z*.13):island?(z:number)=>8*Math.sin(z*.045)+3*Math.cos(z*.085):forest?(z:number)=>6*Math.sin(z*.055)+3*Math.sin(z*.12):valleyRoad;
  const height=fantasy||urban||city||nile?(_x:number,_z:number)=>0:flowers?(x:number,z:number)=>.45*Math.sin(z*.07)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-3.4)/8))*(.8+.6*Math.sin(x*.2+z*.09)):desert?(x:number,z:number)=>.8*Math.sin(z*.045)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-3.8)/9))*(3+2*Math.sin(x*.15+z*.08)+2*Math.cos(z*.07)):snow?(x:number,z:number)=>3*Math.sin(z*.04)+1.4*Math.sin(z*.09)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-3.8)/10))*(6+4*Math.sin(x*.12+z*.05)+3*Math.cos(z*.08)):island?(x:number,z:number)=>{const d=x-road(z);return d>5?Math.max(-2,1-(d-5)*.35):1+Math.min(1,Math.max(0,(-d-4)/10))*(2+Math.sin(z*.09+x*.18));}:forest?(x:number,z:number)=>.65*Math.sin(z*.065)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-2.6)/5))*(1.5+1.2*Math.sin(x*.24+z*.11)):valleyHeight;
+ // Route profiles share geometry and camera elevation, not a single road layout.
+ const profiles:Record<string,{bridges:number[];tunnels:number[];rise:number;width:number;span:number}>={
+ valley:{bridges:[28,110],tunnels:[72],rise:3,width:4.6,span:10},
+ forest:{bridges:[23,85,145],tunnels:[54],rise:2.4,width:2.6,span:7},
+ island:{bridges:[40,114],tunnels:[],rise:3.5,width:3.1,span:12},
+ snow:{bridges:[96],tunnels:[32,130],rise:4,width:3.5,span:12},
+ desert:{bridges:[108],tunnels:[24,82,145],rise:2.8,width:3.5,span:9},
+ flowers:{bridges:[30,90,150],tunnels:[60],rise:2,width:3.2,span:7},
+ city:{bridges:[48,120],tunnels:[84],rise:5,width:5.5,span:13},
+ nile:{bridges:[35,100,165],tunnels:[],rise:2.5,width:5.5,span:8},
+ coastal:{bridges:[42,112],tunnels:[78],rise:3.5,width:5,span:12},
+ alpine:{bridges:[60,132],tunnels:[28,98],rise:5,width:5,span:10},
+ arabian:{bridges:[105],tunnels:[30,90,150],rise:1.8,width:5,span:7},
+ future:{bridges:[35,110],tunnels:[75,145],rise:7,width:5,span:15},
+ candy:{bridges:[30,110],tunnels:[68,145],rise:4,width:5,span:10},
+ dino:{bridges:[42,118],tunnels:[80],rise:4,width:5,span:12},
+ sky:{bridges:[25,65,110,150],tunnels:[],rise:7,width:5,span:14},
+ ocean:{bridges:[],tunnels:[25,65,105,145],rise:0,width:5,span:15},
+ magic:{bridges:[35,115],tunnels:[75],rise:3,width:5,span:9},
+ space:{bridges:[30,85,140],tunnels:[57,112],rise:6,width:5,span:12}};
+ const route=profiles[world];
+ const bump=(z:number,center:number,span:number)=>{const t=Math.abs(z-center)/span;return t>=1?0:(1+Math.cos(Math.PI*t))*.5;};
+ const deck=(z:number)=>height(road(z),z)+route.rise*Math.max(0,...route.bridges.map(t=>bump(z,t,route.span*1.8)));
  const ref=useRef<HTMLCanvasElement>(null);
  const [snapshot,setSnapshot]=useState<string|undefined>(()=>preview?previewCache.get(world):undefined);
  useEffect(()=>{
@@ -33,7 +56,7 @@ export function Environment({onExit,world='valley',preview=false}:{ar:boolean;on
  const quad=(a:V,b:V,c:V,d:V,col:V)=>{tri(a,b,c,col);tri(a,c,d,col);};
  const ground=(x:number,z:number):V=>[x,height(x,z),z];
  for(let z=-20;z<240;z+=2)for(let x=-80;x<80;x+=2){const k=.91+rand()*.13;quad(ground(x,z),ground(x,z+2),ground(x+2,z+2),ground(x+2,z),fantasy?(candy?[.98*k,.69*k,.81*k]:sky?[.66*k,.83*k,.97*k]:ocean?[.26*k,.66*k,.72*k]:space?[.25*k,.25*k,.39*k]:magic?[.40*k,.65*k,.39*k]:[.43*k,.72*k,.29*k]):city?[.49*k,.76*k,.35*k]:nile?[.40*k,.78*k,.25*k]:flowers?[.38*k,.68*k,.29*k]:desert?[.83*k,.59*k,.32*k]:snow?[.88*k,.93*k,.96*k]:island?(x>road(z)+4?[.88*k,.76*k,.48*k]:[.43*k,.66*k,.26*k]):forest?[.25*k,.39*k,.16*k]:[.35*k,.64*k,.24*k]);}
- const strip=(z:number,a:number,b:number,col:V,lift=.05)=>{const p=(t:number,o:number):V=>[road(t)+o,height(road(t),t)+lift,t];quad(p(z,a),p(z+1,a),p(z+1,b),p(z,b),col);};
+ const strip=(z:number,a:number,b:number,col:V,lift=.05)=>{const p=(t:number,o:number):V=>[road(t)+o,deck(t)+lift,t];quad(p(z,a),p(z+1,a),p(z+1,b),p(z,b),col);};
  if(!forest&&!island&&!desert&&!snow&&!flowers&&!city&&!nile&&!urban&&!fantasy)for(let z=-20;z<239;z++){strip(z,-4.6,4.6,[.66,.58,.42]);strip(z,-3.9,3.9,[.31+rand()*.015,.34,.36],.08);for(const x of [-3.65,3.5])strip(z,x,x+.15,[.92,.89,.76],.10);if(z%9<4)strip(z,-.065,.065,[.96,.86,.52],.11);}
  const ellipsoid=(x:number,y:number,z:number,rx:number,ry:number,rz:number,col:V,steps=10)=>{const p=(a:number,b:number):V=>[x+rx*Math.sin(a)*Math.cos(b),y+ry*Math.cos(a),z+rz*Math.sin(a)*Math.sin(b)];for(let i=0;i<6;i++)for(let j=0;j<steps;j++){const a=i*Math.PI/6,b=j*2*Math.PI/steps,aa=(i+1)*Math.PI/6,bb=(j+1)*2*Math.PI/steps;quad(p(a,b),p(aa,b),p(aa,bb),p(a,bb),col);}};
  const branchMesh=(a:V,b:V,r1:number,r2:number,col:V)=>{const axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[1])>.9?[1,0,0]:[0,1,0])),v=cross(axis,u);const ring=(p:V,r:number,t:number):V=>[p[0]+r*(u[0]*Math.cos(t)+v[0]*Math.sin(t)),p[1]+r*(u[1]*Math.cos(t)+v[1]*Math.sin(t)),p[2]+r*(u[2]*Math.cos(t)+v[2]*Math.sin(t))];for(let j=0;j<7;j++){const t=j*6.283/7,q=(j+1)*6.283/7;quad(ring(a,r1,t),ring(a,r1,q),ring(b,r2,q),ring(b,r2,t),col);}};
@@ -134,12 +157,43 @@ export function Environment({onExit,world='valley',preview=false}:{ar:boolean;on
  for(let i=0;i<14;i++){const x=-130+i*20,z=185+rand()*35;ellipsoid(x,4,z,25,15+rand()*20,24,[.35,.54,.48]);}
  for(let i=0;i<13;i++){const x=-100+rand()*200,z=45+rand()*170,y=26+rand()*15;for(let j=0;j<4;j++)ellipsoid(x+j*3,y+rand()*2,z,5,2.1,3,[1,1,.98]);}
  }
+ // Structural meshes follow the exact deck used by the road and camera.
+ const timber:V=[.57,.35,.20],stone:V=[.65,.60,.51],metal:V=[.70,.81,.87];
+ const material:V=forest||nile||island||dino?timber:future||space||ocean?metal:candy?[.96,.42,.67]:magic?[.63,.40,.84]:stone;
+ const edge=route.width;
+ const point=(z:number,x:number,y:number):V=>[road(z)+x,deck(z)+y,z];
+ for(const center of route.bridges){
+ const from=center-route.span,to=center+route.span;
+ for(let z=from;z<to;z++){
+ for(const side of [-1,1]){
+ const x=side*edge;
+ quad(point(z,x,-.45),point(z+1,x,-.45),point(z+1,x,.04),point(z,x,.04),material);
+ branchMesh(point(z,x,1.05),point(z+1,x,1.05),.075,.075,material);
+ if((z-from)%2===0)branchMesh(point(z,x,.08),point(z,x,1.05),.09,.07,material);
+ }
+ if((z-from)%5===0&&!sky&&!space){for(const side of [-1,1]){const x=road(z)+side*(edge-.5);branchMesh([x,height(x,z)-.3,z],point(z,side*(edge-.5),-.12),.36,.28,material);}}
+ if(forest||island||nile||dino)strip(z,-edge+.2,edge-.2,[.67,.47,.29],.19);
+ if(candy){for(let j=0;j<6;j++)strip(z,-edge+j*edge/3,-edge+(j+1)*edge/3,[[1,.35,.53],[1,.65,.25],[1,.86,.30],[.35,.81,.49],[.34,.70,.98],[.70,.45,.92]][j] as V,.19);}
+ }
+ }
+ for(const center of route.tunnels){
+ const radius=edge+.55,roof=5.5,from=center-route.span,to=center+route.span;
+ const shell:V=ocean?[.33,.72,.83]:space?[.43,.51,.70]:candy?[.63,.34,.22]:magic?[.48,.31,.65]:snow?[.72,.82,.89]:material;
+ const arch=(z:number,a:number):V=>point(z,Math.cos(a)*radius,.15+Math.sin(a)*roof);
+ for(let z=from;z<to;z++){
+ for(let j=0;j<16;j++){const a=j*Math.PI/16,b=(j+1)*Math.PI/16;
+ if(!ocean&&!(future&&j%4===1))quad(arch(z,a),arch(z+1,a),arch(z+1,b),arch(z,b),shell);
+ if((z-from)%3===0)branchMesh(arch(z,a),arch(z,b),.13,.13,metal);
+ }
+ if((z-from)%4===0)for(const side of [-1,1])ellipsoid(road(z)+side*(radius*.78),deck(z)+3.3,z,.18,.16,.42,[1,.93,.65],6);
+ }
+ }
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const vertexCount=data.length/9;data.length=0;
  for(const [i,name] of ['p','n','c'].entries()){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12);}
  gl.enable(gl.DEPTH_TEST);gl.clearColor(space?.07:ocean?.12:forest?.62:.47,space?.10:ocean?.48:forest?.78:.75,space?.23:ocean?.72:forest?.72:.91,1);
  const view=gl.getUniformLocation(program,'view'),eye=gl.getUniformLocation(program,'eye'),aspect=gl.getUniformLocation(program,'aspect');
  let frame=0,start=0;
- const draw=(now:number)=>{if(!start)start=now;const z=preview?(urban?5:city?8:nile?10:flowers?20:desert?12:snow?18:island?25:14):4+((now-start)/1000*2.5)%150;const e:V=[road(z),height(road(z),z)+(city||nile?2.65:3.3),z];const target:V=[road(z+15),height(road(z+15),z+15)+1,z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=preview?480:Math.max(1,Math.round(canvas.clientWidth*dpr)),h=preview?260:Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(view,false,new Float32Array([right[0],up[0],back[0],0,right[1],up[1],back[1],0,right[2],up[2],back[2],0,-dot(right,e),-dot(up,e),-dot(back,e),1]));gl.uniform3fv(eye,e);gl.uniform1f(aspect,w/h);gl.drawArrays(gl.TRIANGLES,0,vertexCount);if(!preview)frame=requestAnimationFrame(draw);};
+ const draw=(now:number)=>{if(!start)start=now;const z=preview?Math.max(4,(route.bridges[0]??route.tunnels[0]??25)-route.span-8):4+((now-start)/1000*2.5)%150;const e:V=[road(z),deck(z)+(city||nile?2.65:3.3),z];const target:V=[road(z+15),deck(z+15)+1,z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=preview?480:Math.max(1,Math.round(canvas.clientWidth*dpr)),h=preview?260:Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(view,false,new Float32Array([right[0],up[0],back[0],0,right[1],up[1],back[1],0,right[2],up[2],back[2],0,-dot(right,e),-dot(up,e),-dot(back,e),1]));gl.uniform3fv(eye,e);gl.uniform1f(aspect,w/h);gl.drawArrays(gl.TRIANGLES,0,vertexCount);if(!preview)frame=requestAnimationFrame(draw);};
  dispose=()=>{cancelAnimationFrame(frame);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);gl.getExtension('WEBGL_lose_context')?.loseContext();};
  if(preview){try{draw(performance.now());const image=canvas.toDataURL('image/webp',.86);previewCache.set(world,image);if(!cancelled)setSnapshot(image);}finally{dispose();dispose=()=>{};}}else frame=requestAnimationFrame(draw);
  };
