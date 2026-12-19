@@ -1113,7 +1113,7 @@
   height: 36px;
 }
 .brand-wordmark {
-  direction: ltr;
+  direction: inherit;
   unicode-bidi: isolate;
   display: flex;
   align-items: center;
@@ -1346,7 +1346,7 @@
   }
 }
 
-/* Keep the Latin wordmark intact while mirroring the header in RTL. */
+/* Mirror the brand and header in RTL while preserving Latin text readability. */
 [dir='rtl'] .topbar .desktop-page {
   letter-spacing: normal;
   line-height: 1.5;
