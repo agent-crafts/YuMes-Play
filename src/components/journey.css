@@ -127,17 +127,60 @@
   margin: 12px 0 4px;
 }
 
-.resume-card {
+.resume-grid {
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 360px));
+  gap: 16px;
 }
-.resume-card .journey-world-card {
+.resume-card {
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+}
+.resume-game-main {
   background: transparent;
   border: 0;
-  font: inherit;
   padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
-.resume-card .primary-button {
+.resume-art {
+  height: 160px;
+  overflow: hidden;
+}
+.resume-art .game-art {
+  height: 100%;
+}
+.resume-copy {
+  padding: 14px 16px 0;
+}
+.resume-copy h3, .resume-copy p {
+  margin: 0 0 6px;
+}
+.resume-copy small {
+  opacity: .75;
+}
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.resume-actions .primary-button, .resume-details {
+  flex: 1;
   justify-content: center;
+}
+.resume-details {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 10px;
+  cursor: pointer;
 }

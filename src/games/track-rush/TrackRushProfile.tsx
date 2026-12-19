@@ -95,7 +95,7 @@ const fantasy = [
   { id: 'magic', en: 'Magic Village', ar: 'القرية السحرية', icon: Castle },
   { id: 'space', en: 'Space Adventure', ar: 'مغامرة الفضاء', icon: Rocket },
 ];
-function WorldArt({ world: w }: { world: (typeof worlds)[number] }) {
+export function WorldArt({ world: w }: { world: (typeof worlds)[number] }) {
   const tree = (x: number, y: number, s: number, i: number) => (
     <g key={i} transform={'translate(' + x + ' ' + y + ') scale(' + s + ')'}>
       <ellipse rx="22" ry="5" fill="#234b3b" opacity=".22" />
@@ -330,6 +330,24 @@ function WorldArt({ world: w }: { world: (typeof worlds)[number] }) {
       )}
     </svg>
   );
+}
+
+export function getTrackResumeDetails(world: string, ar: boolean) {
+  const adventure = [...worlds, ...living, ...fantasy].find((item) => item.id === world);
+  let best = 0;
+  try {
+    best = Number(localStorage.getItem('rush-best-' + world)) || 0;
+  } catch {
+    // Storage may be unavailable.
+  }
+  return {
+    adventure: adventure ? (ar ? adventure.ar : adventure.en) : undefined,
+    best,
+  };
+}
+
+export function TrackRushCardArt() {
+  return <WorldArt world={worlds[0]} />;
 }
 
 export function TrackRushProfile({

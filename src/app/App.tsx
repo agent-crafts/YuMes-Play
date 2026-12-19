@@ -18,6 +18,7 @@ import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
 import { loadPreferences, savePreferences, type Locale } from '../core/preferences';
 import { themes, type Theme } from '../core/themes';
+import { getTrackResumeDetails, TrackRushCardArt } from '../games/track-rush/TrackRushProfile';
 import { TrackRush, TrackRushProfile } from '../games/track-rush';
 import { Brand } from '../components/Brand';
 
@@ -423,7 +424,24 @@ export function App() {
                 {t.journeySub}
               </p>
               {playedGames.length ? (
-                <Journey games={playedGames} ar={ar} onOpen={openGame} onResume={resumeGame} />
+                <Journey
+                  games={playedGames}
+                  ar={ar}
+                  onOpen={openGame}
+                  onResume={resumeGame}
+                  getDetails={(game) => {
+                    if (game.id !== 'neon-rush') return {};
+                    const world = getTrackWorld('#' + (prefs.playedRoutes?.[game.id] ?? getTrackPlayRoute())) ?? 'valley';
+                    const details = getTrackResumeDetails(world, ar);
+                    return {
+                      art: <TrackRushCardArt />,
+                      subtitle: details.adventure,
+                      stat: details.best > 0
+                        ? (ar ? 'أفضل مسافة: ' : 'Best distance: ') + details.best.toLocaleString(prefs.locale) + (ar ? ' م' : ' m')
+                        : undefined,
+                    };
+                  }}
+                />
               ) : (
                 <div className="empty-state surface">
                   <Gamepad size={34} />
