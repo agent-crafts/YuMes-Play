@@ -26,11 +26,13 @@ export function GameCard({ game, t, saved, onSave, onOpen, ar = false }: GameCar
             <h3>{title}</h3>
             <ArrowUpRight size={17} />
           </div>
-          <span>{t[game.category]}</span>
-          <span className="game-status">
-            <i />
-            {game.available ? t.playNow : t.comingSoon}
-          </span>
+          <div className="game-card-meta">
+            <span>{t[game.category]}</span>
+            <span className="game-status">
+              <i />
+              {game.available ? t.playNow : t.comingSoon}
+            </span>
+          </div>
         </div>
       </button>
       <button
