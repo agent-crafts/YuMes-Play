@@ -89,7 +89,7 @@
   white-space: nowrap;
 }
 .avatar {
-  display: none;
+  display: inline-flex;
 }
 .offline-pill {
   color: var(--muted);
@@ -559,7 +559,7 @@
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 7px 9px calc(7px + env(safe-area-inset-bottom));
   box-shadow: 0 -5px 20px #0001;
 }

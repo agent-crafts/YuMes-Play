@@ -13,6 +13,7 @@ import {
   LockKeyhole,
   Palette,
   Sparkles,
+  Settings,
   Trophy,
   WifiOff,
   Zap,
@@ -199,9 +200,10 @@ export function App() {
       filter === 'allGames' ||
       (filter === 'saved' ? prefs.saved.includes(g.id) : g.category === filter),
   );
+  const mobileNav = nav.filter(({ id }) => id !== 'profile');
   const navItems = (mobile: boolean) => (
     <nav className={mobile ? 'bottom-nav' : 'desktop-nav'} aria-label={t.mainNav}>
-      {nav.map(({ id, icon: Icon }) => (
+      {(mobile ? mobileNav : nav).map(({ id, icon: Icon }) => (
         <button
           key={id}
           className={
@@ -267,8 +269,13 @@ export function App() {
               <Globe2 size={18} />
               <span>{prefs.locale === 'en' ? 'ع' : 'EN'}</span>
             </button>
-            <button className="avatar" aria-label={t.profile} onClick={() => navigate('profile')}>
-              <CircleUserRound size={22} />
+            <button
+              className="avatar"
+              aria-label={t.profile}
+              title={t.profile}
+              onClick={() => navigate('profile')}
+            >
+              <Settings size={22} />
             </button>
           </div>
         </header>
