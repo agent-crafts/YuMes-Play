@@ -169,5 +169,11 @@ export function useTrackAudio({
     }
   }, [hud.done]);
 
-  return { unlockAudio };
+  function resetAudio() {
+    finished.current = false;
+    previousCount.current = null;
+    previousLap.current = 0;
+  }
+
+  return { unlockAudio, resetAudio };
 }

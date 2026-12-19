@@ -2061,7 +2061,7 @@ export function TrackRush({
       setBest(value);
     } catch {}
   }, [hud.done, hud.distance, world, preview]);
-  const { unlockAudio } = useTrackAudio({
+  const { unlockAudio, resetAudio } = useTrackAudio({
     preview,
     soundRef,
     speedAudio,
@@ -2089,9 +2089,8 @@ export function TrackRush({
     textShadow: '0 1px 3px #0008',
   };
   const restart = () => {
-    finished.current = false;
+    resetAudio();
     speedAudio.current = 0;
-    previousLap.current = 0;
     setCountdown(null);
     brake.current = false;
     setBraking(false);
