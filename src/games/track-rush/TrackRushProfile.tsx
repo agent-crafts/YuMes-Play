@@ -346,9 +346,7 @@ export function getTrackResumeDetails(world: string, ar: boolean) {
   };
 }
 
-export function TrackRushCardArt() {
-  return <WorldArt world={worlds[0]} />;
-}
+export { TrackRushCardArt } from './TrackRushCardArt';
 
 export function TrackRushProfile({
   game,
