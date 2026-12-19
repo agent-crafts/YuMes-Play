@@ -20,7 +20,7 @@ import {
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
-import { loadPreferences, savePreferences } from '../core/preferences';
+import { loadPreferences, savePreferences, type Locale } from '../core/preferences';
 import { themes, type Theme } from '../core/themes';
 import { TrackRush, TrackRushProfile } from '../games/track-rush';
 import { Brand } from '../components/Brand';
@@ -30,6 +30,7 @@ import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
 import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { getTrackWorld, getTrackPlayRoute, TRACK_PROFILE } from './routes';
 
 const nav = [
@@ -87,7 +88,7 @@ export function App() {
     setGameRoute('#' + route);
     window.scrollTo(0, 0);
   };
-  const [panel, setPanel] = useState<'install' | 'themes' | null>(null);
+  const [panel, setPanel] = useState<'install' | 'themes' | 'language' | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(
     () =>
@@ -165,8 +166,7 @@ export function App() {
       ...prev,
       saved: prev.saved.includes(id) ? prev.saved.filter((x) => x !== id) : [...prev.saved, id],
     }));
-  const toggleLanguage = () =>
-    setPrefs((prev) => ({ ...prev, locale: prev.locale === 'en' ? 'ar' : 'en' }));
+  const changeLanguage = (locale: Locale) => setPrefs((prev) => ({ ...prev, locale }));
   const install = async () => {
     if (installEvent) {
       try {
@@ -424,7 +424,7 @@ export function App() {
               <p className="page-subtitle">{t.settingsSub}</p>
               <div className="settings-card surface">
                 <SectionHeading title={t.preferences} />
-                <button className="setting-row" onClick={toggleLanguage}>
+                <button className="setting-row" onClick={() => setPanel('language')}>
                   <Globe2 size={22} />
                   <span>{t.language}</span>
                   <strong>{prefs.locale === 'ar' ? 'العربية' : 'English'}</strong>
@@ -472,6 +472,11 @@ export function App() {
             />
             {prefs.saved.includes(selected.id) ? t.unsaveGame : t.watch}
           </button>
+        </Modal>
+      )}
+      {panel === 'language' && (
+        <Modal title={t.language} closeLabel={t.close} onClose={() => setPanel(null)}>
+          <LanguagePicker locale={prefs.locale} t={t} onChange={changeLanguage} />
         </Modal>
       )}
       {panel === 'themes' && (
