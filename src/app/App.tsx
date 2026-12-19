@@ -263,14 +263,6 @@ export function App() {
                 <WifiOff size={17} />
               </span>
             )}
-            <button
-              className="icon-button theme-trigger"
-              aria-label={t.theme}
-              title={t.theme}
-              onClick={() => setPanel('themes')}
-            >
-              <Palette size={20} />
-            </button>
             <button className="language-button" aria-label={t.language} onClick={toggleLanguage}>
               <Globe2 size={18} />
               <span>{prefs.locale === 'en' ? 'ع' : 'EN'}</span>
