@@ -135,7 +135,7 @@
 .resume-card {
   overflow: hidden;
   display: grid;
-  gap: 12px;
+  gap: 6px;
 }
 .resume-game-main {
   background: transparent;
@@ -154,19 +154,22 @@
   height: 100%;
 }
 .resume-copy {
-  padding: 14px 16px 0;
+  padding: 8px 10px 0;
+  line-height: 1.3;
 }
 .resume-copy h3, .resume-copy p {
-  margin: 0 0 6px;
+  margin: 0 0 2px;
 }
 .resume-copy small {
+  display: block;
+  line-height: 1.3;
   opacity: .75;
 }
 .resume-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 16px 16px;
+  padding: 0 10px 9px;
 }
 .resume-actions .primary-button, .resume-details {
   flex: 1;
