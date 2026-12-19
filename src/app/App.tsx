@@ -63,6 +63,12 @@ export function App() {
  if(gameRoute==='#game/neon-rush/alpine') return <NeonRush ar={ar} world="alpine" onExit={()=>goGame('game/neon-rush')}/>;
  if(gameRoute==='#game/neon-rush/arabian') return <NeonRush ar={ar} world="arabian" onExit={()=>goGame('game/neon-rush')}/>;
  if(gameRoute==='#game/neon-rush/future') return <NeonRush ar={ar} world="future" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/candy') return <NeonRush ar={ar} world="candy" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/dino') return <NeonRush ar={ar} world="dino" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/sky') return <NeonRush ar={ar} world="sky" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/ocean') return <NeonRush ar={ar} world="ocean" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/magic') return <NeonRush ar={ar} world="magic" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/space') return <NeonRush ar={ar} world="space" onExit={()=>goGame('game/neon-rush')}/>;
  if(gameRoute==='#game/neon-rush/city') return <NeonRush ar={ar} world="city" onExit={()=>goGame('game/neon-rush')}/>;
  if(gameRoute==='#game/neon-rush/nile') return <NeonRush ar={ar} world="nile" onExit={()=>goGame('game/neon-rush')}/>;
  if(gameRoute==='#game/neon-rush/flowers') return <NeonRush ar={ar} world="flowers" onExit={()=>goGame('game/neon-rush')}/>;
@@ -83,7 +89,7 @@ export function App() {
    </div></header>
    <main className="content" id="main">
     {needRefresh&&<div className="update-banner" role="status">{t.update}<button className="text-button" onClick={()=>void updateServiceWorker(true)}>{t.reload}</button></div>}
-    {gameRoute==='#game/neon-rush'&&rush&&<GameProfile game={rush} ar={ar} saved={prefs.saved.includes(rush.id)} onSave={()=>toggleSaved(rush.id)} onPlay={(world)=>goGame(world==='coastal'||world==='alpine'||world==='arabian'||world==='future'?'game/neon-rush/'+world:world==='city'?'game/neon-rush/city':world==='nile'?'game/neon-rush/nile':world==='flowers'?'game/neon-rush/flowers':world==='desert'?'game/neon-rush/desert':world==='snow'?'game/neon-rush/snow':world==='island'?'game/neon-rush/island':world==='forest'?'game/neon-rush/forest':'game/neon-rush/play')}/>}
+    {gameRoute==='#game/neon-rush'&&rush&&<GameProfile game={rush} ar={ar} saved={prefs.saved.includes(rush.id)} onSave={()=>toggleSaved(rush.id)} onPlay={(world)=>goGame(world==='candy'||world==='dino'||world==='sky'||world==='ocean'||world==='magic'||world==='space'||world==='coastal'||world==='alpine'||world==='arabian'||world==='future'?'game/neon-rush/'+world:world==='city'?'game/neon-rush/city':world==='nile'?'game/neon-rush/nile':world==='flowers'?'game/neon-rush/flowers':world==='desert'?'game/neon-rush/desert':world==='snow'?'game/neon-rush/snow':world==='island'?'game/neon-rush/island':world==='forest'?'game/neon-rush/forest':'game/neon-rush/play')}/>}
     {!gameRoute.startsWith('#game/')&&page==='home'&&<>
       {!standalone&&<section className="daily-card surface"><span className="daily-icon"><ArrowDownToLine size={26}/></span><div><h2>{ar?'ثبّت YuMes Play':'Install YuMes Play'}</h2><p>{ar?'افتح التطبيق من الشاشة الرئيسية والعب بدون إنترنت بعد تحميله.':'Launch from your home screen and use the app offline after loading.'}</p></div><button className="text-button" onClick={install}>{t.install}</button></section>}
       <section className="hero">
