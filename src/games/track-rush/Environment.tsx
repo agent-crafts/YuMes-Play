@@ -246,7 +246,67 @@ export function Environment({ar,onExit,world='valley',preview=false,durationSeco
  gl.enable(gl.DEPTH_TEST);gl.clearColor(space?.07:ocean?.12:forest?.62:.47,space?.10:ocean?.48:forest?.78:.75,space?.23:ocean?.72:forest?.72:.91,1);
  const view=gl.getUniformLocation(program,'view'),eye=gl.getUniformLocation(program,'eye'),aspect=gl.getUniformLocation(program,'aspect');
  let frame=0,start=0,last=0,distance=0,velocity=0,elapsed=0,peak=0,lastHud=-1,ready=0;
- const draw=(now:number)=>{if(!start){start=now;last=now;}const dt=Math.min(.1,(now-last)/1000);last=now;if(throttle.current&&!paused.current&&!started.current&&ready===0)ready=3;if(ready>0&&!paused.current){ready=Math.max(0,ready-dt);if(ready===0)started.current=true;}const active=started.current&&!paused.current&&elapsed<durationSeconds&&distance<RUSH_CONFIG.lapLength*RUSH_CONFIG.laps;const step=active?Math.min(dt,durationSeconds-elapsed):0;elapsed+=step;if(active){velocity=brake.current?Math.max(0,velocity-step*9):throttle.current?Math.min(RUSH_CONFIG.maxSpeed,velocity+step*RUSH_CONFIG.acceleration):Math.max(0,velocity-step*RUSH_CONFIG.deceleration);distance+=velocity*step;peak=Math.max(peak,velocity);}if(elapsed>=durationSeconds||distance>=RUSH_CONFIG.lapLength*RUSH_CONFIG.laps){velocity=0;throttle.current=false;}if(!preview&&(now-lastHud>100||lastHud<0)){lastHud=now;setCountdown(ready>0?Math.ceil(ready):null);speedAudio.current=velocity;setPrecip(space||ocean||desert?0:Math.max(0,Math.sin(((now-start)/1000-25)/17))*.8);setHud({time:Math.max(0,durationSeconds-elapsed),distance,speed:velocity,peak,done:elapsed>=durationSeconds||distance>=RUSH_CONFIG.lapLength*RUSH_CONFIG.laps});}const z=preview?Math.max(4,(route.bridges[0]??route.tunnels[0]??25)-route.span-8):4+distance;if(!preview){const index=Math.floor(z/length);if(!chunks.has(index))buildChunk(index);if(z%length>length-155&&!chunks.has(index+1))buildChunk(index+1);for(const [k,v] of chunks)if(k<index-1){gl.deleteBuffer(v.buffer);chunks.delete(k);}}const cz=z+ (preview?0:5.8);const e:V=[road(z),deck(z)+(preview?(city||nile?2.65:3.3):4.2),z];const target:V=[road(z+15),deck(z+15)+(preview?1:.55),z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=preview?480:Math.max(1,Math.round(canvas.clientWidth*dpr)),h=preview?260:Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ // Advance the race simulation before rendering each frame.
+ function updateRace(now: number, dt: number) {
+   if (throttle.current && !paused.current && !started.current && ready === 0) {
+     ready = 3;
+   }
+
+   if (ready > 0 && !paused.current) {
+     ready = Math.max(0, ready - dt);
+     if (ready === 0) started.current = true;
+   }
+
+   const raceDistance = RUSH_CONFIG.lapLength * RUSH_CONFIG.laps;
+   const active = started.current && !paused.current
+     && elapsed < durationSeconds && distance < raceDistance;
+   const step = active ? Math.min(dt, durationSeconds - elapsed) : 0;
+   elapsed += step;
+
+   if (active) {
+     if (brake.current) {
+       velocity = Math.max(0, velocity - step * 9);
+     } else if (throttle.current) {
+       velocity = Math.min(RUSH_CONFIG.maxSpeed, velocity + step * RUSH_CONFIG.acceleration);
+     } else {
+       velocity = Math.max(0, velocity - step * RUSH_CONFIG.deceleration);
+     }
+     distance += velocity * step;
+     peak = Math.max(peak, velocity);
+   }
+
+   const done = elapsed >= durationSeconds || distance >= raceDistance;
+   if (done) {
+     velocity = 0;
+     throttle.current = false;
+   }
+
+   if (!preview && (now - lastHud > 100 || lastHud < 0)) {
+     lastHud = now;
+     setCountdown(ready > 0 ? Math.ceil(ready) : null);
+     speedAudio.current = velocity;
+     setPrecip(space || ocean || desert ? 0 : Math.max(0, Math.sin(((now - start) / 1000 - 25) / 17)) * .8);
+     setHud({
+       time: Math.max(0, durationSeconds - elapsed),
+       distance,
+       speed: velocity,
+       peak,
+       done,
+     });
+   }
+ }
+
+ const draw = (now: number) => {
+   if (!start) {
+     start = now;
+     last = now;
+   }
+   const dt = Math.min(.1, (now - last) / 1000);
+   last = now;
+   updateRace(now, dt);
+
+   // Camera and visible terrain chunks.
+   const z=preview?Math.max(4,(route.bridges[0]??route.tunnels[0]??25)-route.span-8):4+distance;if(!preview){const index=Math.floor(z/length);if(!chunks.has(index))buildChunk(index);if(z%length>length-155&&!chunks.has(index+1))buildChunk(index+1);for(const [k,v] of chunks)if(k<index-1){gl.deleteBuffer(v.buffer);chunks.delete(k);}}const cz=z+ (preview?0:5.8);const e:V=[road(z),deck(z)+(preview?(city||nile?2.65:3.3):4.2),z];const target:V=[road(z+15),deck(z+15)+(preview?1:.55),z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=preview?480:Math.max(1,Math.round(canvas.clientWidth*dpr)),h=preview?260:Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const seconds=preview?0:(now-start)/1000,weather=preview||space||ocean||desert?0:Math.max(0,Math.sin((seconds-25)/17))*.8,phase=seconds/180*6.2831853+1.0;
  const sun:V=unit([Math.cos(phase)*.8,Math.sin(phase),.42]);
  const day=space?.18:ocean?.65:Math.max(0,Math.min(1,(sun[1]+.12)/.40));
