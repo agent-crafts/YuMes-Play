@@ -348,20 +348,6 @@ export function App() {
                   {gameGrid(availableGames)}
                 </section>
               )}
-              {favoriteGames.length > 0 && (
-                <section className="game-section">
-                  <SectionHeading
-                    title={t.favorites}
-                    action={
-                      <button className="text-button" onClick={() => navigate('favorites')}>
-                        {t.viewAll}
-                        <ChevronRight size={17} className="direction-icon" />
-                      </button>
-                    }
-                  />
-                  {gameGrid(favoriteGames)}
-                </section>
-              )}
               {upcomingGames.length > 0 && (
                 <section className="game-section">
                   <SectionHeading title={t.upcoming} />
