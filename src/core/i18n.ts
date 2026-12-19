@@ -48,7 +48,8 @@ const en = {
   installSub: 'Add YuMes Play to your home screen for a full-screen app experience.',
   installed: 'App mode',
   close: 'Close',
-  installHelp: 'Open the browser menu and choose Install app or Add to Home Screen. On iOS, use Share → Add to Home Screen.',
+  installHelp:
+    'Open the browser menu and choose Install app or Add to Home Screen. On iOS, use Share → Add to Home Screen.',
   theme: 'Visual theme',
   themeSub: 'Choose your preferred appearance.',
   selected: 'Selected',
@@ -57,7 +58,8 @@ const en = {
   update: 'An update is ready.',
   reload: 'Update',
   appReady: 'YuMes is ready for offline use.',
-  detailSub: 'The game is being built. Save it to your library and come back for the first playable release.',
+  detailSub:
+    'The game is being built. Save it to your library and come back for the first playable release.',
   noResults: 'No games in this category.',
   goLibrary: 'Browse games',
   back: 'Back',
@@ -118,7 +120,8 @@ const ar: Dictionary = {
   installSub: 'أضف YuMes Play إلى شاشتك الرئيسية لتجربة تطبيق بملء الشاشة.',
   installed: 'وضع التطبيق',
   close: 'إغلاق',
-  installHelp: 'افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. على iOS استخدم مشاركة ← إضافة إلى الشاشة الرئيسية.',
+  installHelp:
+    'افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. على iOS استخدم مشاركة ← إضافة إلى الشاشة الرئيسية.',
   theme: 'الهوية البصرية',
   themeSub: 'اختر المظهر المناسب لك.',
   selected: 'مختار',
@@ -138,5 +141,5 @@ const ar: Dictionary = {
   privacy: 'تقدم محلي',
   privacySub: 'لا يحتاج التطبيق إلى حساب أو خادم أو قاعدة بيانات.',
 };
-export const copy = (locale:Locale):Dictionary => locale==='ar'?ar:en;
+export const copy = (locale: Locale): Dictionary => (locale === 'ar' ? ar : en);
 export type Copy = Dictionary;

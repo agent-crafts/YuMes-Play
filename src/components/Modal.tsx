@@ -24,7 +24,7 @@ export function Modal({ title, closeLabel, onClose, children }: ModalProps) {
       ref={ref}
       className="modal"
       onCancel={onClose}
-      onClick={event => {
+      onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >

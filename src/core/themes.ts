@@ -31,5 +31,5 @@ export const themes = [
     },
   },
 ] as const;
-export type Theme = typeof themes[number]['id'];
-export const isTheme = (value: unknown): value is Theme => themes.some(t => t.id === value);
+export type Theme = (typeof themes)[number]['id'];
+export const isTheme = (value: unknown): value is Theme => themes.some((t) => t.id === value);

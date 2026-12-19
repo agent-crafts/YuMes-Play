@@ -19,7 +19,9 @@ export function loadPreferences(): Preferences {
     return {
       locale: raw.locale === 'ar' || raw.locale === 'en' ? raw.locale : fallback.locale,
       theme: isTheme(raw.theme) ? raw.theme : raw.theme === 'solar' ? 'light' : fallback.theme,
-      saved: Array.isArray(raw.saved) ? raw.saved.filter((id: unknown): id is string => typeof id === 'string') : [],
+      saved: Array.isArray(raw.saved)
+        ? raw.saved.filter((id: unknown): id is string => typeof id === 'string')
+        : [],
     };
   } catch {
     return fallback;

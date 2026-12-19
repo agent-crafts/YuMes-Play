@@ -13,7 +13,14 @@ interface AudioInputs {
 }
 
 export function useTrackAudio({
-  preview, soundRef, speedAudio, throttle, brake, paused, countdown, hud,
+  preview,
+  soundRef,
+  speedAudio,
+  throttle,
+  brake,
+  paused,
+  countdown,
+  hud,
 }: AudioInputs) {
   const audio = useRef<AudioContext | null>(null);
   const audioDispose = useRef<(() => void) | null>(null);
@@ -32,7 +39,7 @@ export function useTrackAudio({
       const ctx = new AudioContext();
       audio.current = ctx;
       const master = ctx.createGain();
-      master.gain.value = .85;
+      master.gain.value = 0.85;
       const limiter = ctx.createDynamicsCompressor();
       master.connect(limiter);
       limiter.connect(ctx.destination);
@@ -64,7 +71,7 @@ export function useTrackAudio({
       noise.loop = true;
       brakeFilter.type = 'bandpass';
       brakeFilter.frequency.value = 1050;
-      brakeFilter.Q.value = .7;
+      brakeFilter.Q.value = 0.7;
       brakeGain.gain.value = 0;
       noise.connect(brakeFilter);
       brakeFilter.connect(brakeGain);
@@ -76,11 +83,25 @@ export function useTrackAudio({
         const active = soundRef.current && !paused.current && !finished.current;
         const accelerating = throttle.current && !brake.current;
         const now = ctx.currentTime;
-        engine.frequency.setTargetAtTime(65 + speedRatio * 95 + (accelerating ? 18 : 0), now, .09);
-        harmonic.frequency.setTargetAtTime(130 + speedRatio * 190, now, .09);
-        filter.frequency.setTargetAtTime(accelerating ? 950 + speedRatio * 1500 : 180 + speedRatio * 350, now, .1);
-        engineGain.gain.setTargetAtTime(active ? (accelerating ? .85 + speedRatio * .25 : .012 + speedRatio * .035) : 0, now, .08);
-        brakeGain.gain.setTargetAtTime(active && brake.current && speedRatio > .01 ? Math.min(.48, .12 + speedRatio * .65) : 0, now, .04);
+        engine.frequency.setTargetAtTime(65 + speedRatio * 95 + (accelerating ? 18 : 0), now, 0.09);
+        harmonic.frequency.setTargetAtTime(130 + speedRatio * 190, now, 0.09);
+        filter.frequency.setTargetAtTime(
+          accelerating ? 950 + speedRatio * 1500 : 180 + speedRatio * 350,
+          now,
+          0.1,
+        );
+        engineGain.gain.setTargetAtTime(
+          active ? (accelerating ? 0.85 + speedRatio * 0.25 : 0.012 + speedRatio * 0.035) : 0,
+          now,
+          0.08,
+        );
+        brakeGain.gain.setTargetAtTime(
+          active && brake.current && speedRatio > 0.01
+            ? Math.min(0.48, 0.12 + speedRatio * 0.65)
+            : 0,
+          now,
+          0.04,
+        );
       }
 
       const timer = window.setInterval(updateAudio, 40);
@@ -95,7 +116,7 @@ export function useTrackAudio({
     }
   }
 
-  function cue(notes: number[], duration = .13) {
+  function cue(notes: number[], duration = 0.13) {
     const ctx = audio.current;
     if (!ctx || !soundRef.current || ctx.state !== 'running') return;
     notes.forEach((hz, i) => {
@@ -105,22 +126,29 @@ export function useTrackAudio({
       oscillator.type = 'sine';
       oscillator.frequency.value = hz;
       gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(.055, at + .025);
-      gain.gain.exponentialRampToValueAtTime(.001, at + duration);
+      gain.gain.linearRampToValueAtTime(0.055, at + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
       oscillator.connect(gain);
       gain.connect(ctx.destination);
       oscillator.start(at);
-      oscillator.stop(at + duration + .02);
+      oscillator.stop(at + duration + 0.02);
     });
   }
 
-  useEffect(() => { finished.current = hud.done; }, [hud.done]);
-  useEffect(() => () => { audioDispose.current?.(); }, []);
+  useEffect(() => {
+    finished.current = hud.done;
+  }, [hud.done]);
+  useEffect(
+    () => () => {
+      audioDispose.current?.();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (preview) return;
     if (countdown !== null) cue([440]);
-    else if (previousCount.current !== null) cue([660, 880], .16);
+    else if (previousCount.current !== null) cue([660, 880], 0.16);
     previousCount.current = countdown;
   }, [countdown, preview]);
 
@@ -132,8 +160,12 @@ export function useTrackAudio({
 
   useEffect(() => {
     if (hud.done) {
-      cue(hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
-        ? [523, 659, 784, 1047] : [440, 330], .22);
+      cue(
+        hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
+          ? [523, 659, 784, 1047]
+          : [440, 330],
+        0.22,
+      );
     }
   }, [hud.done]);
 

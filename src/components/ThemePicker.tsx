@@ -13,7 +13,7 @@ interface ThemePickerProps {
 export function ThemePicker({ theme, locale, t, onChange }: ThemePickerProps) {
   return (
     <div className="theme-picker">
-      {themes.map(item => {
+      {themes.map((item) => {
         const selected = theme === item.id;
         return (
           <button

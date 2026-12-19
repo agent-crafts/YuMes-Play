@@ -12,19 +12,13 @@ interface GameCardProps {
   onOpen: () => void;
 }
 
-export function GameCard({
-  game, t, saved, onSave, onOpen, ar = false,
-}: GameCardProps) {
+export function GameCard({ game, t, saved, onSave, onOpen, ar = false }: GameCardProps) {
   const title = ar ? (game.titleAr ?? game.title) : game.title;
   const saveLabel = saved ? t.unsaveGame : t.saveGame;
 
   return (
     <article className="game-card">
-      <button
-        className="game-card-main"
-        onClick={onOpen}
-        aria-label={title + ' — ' + t.preview}
-      >
+      <button className="game-card-main" onClick={onOpen} aria-label={title + ' — ' + t.preview}>
         <GameArt category={game.category} />
         <div className="game-card-content">
           <div className="game-card-name">
