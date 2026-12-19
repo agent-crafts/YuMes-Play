@@ -126,3 +126,18 @@
 .game-journey h3 {
   margin: 12px 0 4px;
 }
+
+.resume-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+.resume-card .journey-world-card {
+  background: transparent;
+  border: 0;
+  font: inherit;
+  padding: 0;
+}
+.resume-card .primary-button {
+  justify-content: center;
+}

@@ -1,36 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-import { LockKeyhole, Star, ChevronRight } from 'lucide-react';
-import { games, type Game } from '../core/catalog';
+import { LockKeyhole, Star, ChevronRight, Play, Gamepad } from 'lucide-react';
+import { type Game } from '../core/catalog';
 import { worlds, loadProgress, nextLevel } from '../core/journey';
 import './journey.css';
-export function Journey({ ar, onOpen }: { ar: boolean; onOpen: (g: Game) => void }) {
-  const progress = loadProgress();
+export function Journey({
+  games,
+  ar,
+  onOpen,
+  onResume,
+}: {
+  games: Game[];
+  ar: boolean;
+  onOpen: (game: Game) => void;
+  onResume: (game: Game) => void;
+}) {
   return (
     <div className="journey-list">
-      {games.map((g) => {
-        const w = worlds[g.id],
-          done = nextLevel(progress, g.id) - 1;
-        return (
-          <button key={g.id} className="journey-world-card surface" onClick={() => onOpen(g)}>
-            <span
-              className="journey-world-icon"
-              style={{ background: w.colors[0], color: w.colors[1] }}
-            >
-              {w.symbol}
-            </span>
+      {games.map((game) => (
+        <article key={game.id} className="resume-card surface">
+          <button className="journey-world-card" onClick={() => onOpen(game)}>
+            <span className="journey-world-icon"><Gamepad size={32} /></span>
             <span>
-              <strong>{ar ? (g.titleAr ?? g.title) : g.title}</strong>
-              <small>
-                {ar ? w.ar : w.en} · {done}/{w.levels}
-              </small>
-              <span className="progress-track">
-                <span style={{ width: (done / w.levels) * 100 + '%' }} />
-              </span>
+              <strong>{ar ? (game.titleAr ?? game.title) : game.title}</strong>
+              <small>{ar ? 'اختار مغامرتك' : 'Choose your adventure'}</small>
             </span>
             <ChevronRight className="direction-icon" />
           </button>
-        );
-      })}
+          <button className="primary-button" onClick={() => onResume(game)}>
+            <Play size={18} />
+            {ar ? 'كمّل لعب' : 'Continue playing'}
+          </button>
+        </article>
+      ))}
     </div>
   );
 }

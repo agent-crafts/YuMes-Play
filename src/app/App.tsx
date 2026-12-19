@@ -82,7 +82,11 @@ export function App() {
   };
   const goGame = (route: string) => {
     if (getTrackWorld('#' + route) && rush) {
-      setPrefs((prev) => ({ ...prev, lastPlayed: rush.id }));
+      setPrefs((prev) => ({
+        ...prev,
+        lastPlayed: rush.id,
+        playedRoutes: { ...prev.playedRoutes, [rush.id]: route },
+      }));
     }
     location.hash = route;
     setGameRoute('#' + route);
@@ -204,6 +208,15 @@ export function App() {
   const upcomingGames = games.filter((game) => !game.available);
   const favoriteGames = games.filter((game) => prefs.saved.includes(game.id));
   const lastPlayed = availableGames.find((game) => game.id === prefs.lastPlayed);
+  const playedGames = availableGames.filter(
+    (game) => prefs.playedRoutes?.[game.id] || prefs.lastPlayed === game.id,
+  );
+  const resumeGame = (game: Game) => {
+    const route = prefs.playedRoutes?.[game.id];
+    if (game.id === 'neon-rush' && route && getTrackWorld('#' + route)) goGame(route);
+    else if (game.id === 'neon-rush') goGame(getTrackPlayRoute());
+    else openGame(game);
+  };
   const mobileNav = nav.filter(({ id }) => id !== 'settings');
   const navItems = (mobile: boolean) => (
     <nav className={mobile ? 'bottom-nav' : 'desktop-nav'} aria-label={t.mainNav}>
@@ -407,9 +420,19 @@ export function App() {
             <section className="page-section">
               <h1>{t.journeyTitle}</h1>
               <p className="page-subtitle">
-                {ar ? 'رحلتك المستقلة في كل لعبة' : 'Your own adventure in every game'}
+                {t.journeySub}
               </p>
-              <Journey ar={ar} onOpen={openGame} />
+              {playedGames.length ? (
+                <Journey games={playedGames} ar={ar} onOpen={openGame} onResume={resumeGame} />
+              ) : (
+                <div className="empty-state surface">
+                  <Gamepad size={34} />
+                  <h2>{t.noPlayed}</h2>
+                  <button className="primary-button" onClick={() => navigate('games')}>
+                    {t.goLibrary}
+                  </button>
+                </div>
+              )}
             </section>
           )}
           {!gameRoute.startsWith('#game/') && page === 'settings' && (
