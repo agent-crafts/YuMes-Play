@@ -23,6 +23,7 @@ export function useTrackAudio({
   hud,
 }: AudioInputs) {
   const audio = useRef<AudioContext | null>(null);
+  const cueBus = useRef<GainNode | null>(null);
   const audioDispose = useRef<(() => void) | null>(null);
   const finished = useRef(false);
   const previousCount = useRef<number | null>(null);
@@ -44,71 +45,78 @@ export function useTrackAudio({
       master.connect(limiter);
       limiter.connect(ctx.destination);
 
-      // Engine synthesis.
-      const engine = ctx.createOscillator();
-      const harmonic = ctx.createOscillator();
-      const engineGain = ctx.createGain();
-      const filter = ctx.createBiquadFilter();
-      engine.type = 'sawtooth';
-      harmonic.type = 'triangle';
-      filter.type = 'lowpass';
-      engineGain.gain.value = 0;
-      engine.connect(filter);
-      harmonic.connect(filter);
-      filter.connect(engineGain);
-      engineGain.connect(master);
-      engine.start();
-      harmonic.start();
-
-      // Brake noise.
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      // Soft, seamless airflow instead of a pitched engine drone.
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
       const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      const noise = ctx.createBufferSource();
-      const brakeFilter = ctx.createBiquadFilter();
-      const brakeGain = ctx.createGain();
-      noise.buffer = buffer;
-      noise.loop = true;
-      brakeFilter.type = 'bandpass';
-      brakeFilter.frequency.value = 1050;
-      brakeFilter.Q.value = 0.7;
-      brakeGain.gain.value = 0;
-      noise.connect(brakeFilter);
-      brakeFilter.connect(brakeGain);
-      brakeGain.connect(master);
-      noise.start();
+      let smooth = 0;
+      for (let i = 0; i < data.length; i++) {
+        smooth = 0.88 * smooth + 0.12 * (Math.random() * 2 - 1);
+        data[i] = smooth;
+      }
+      const fade = Math.floor(ctx.sampleRate * 0.08);
+      for (let i = 0; i < fade; i++) {
+        data[i] *= i / fade;
+        data[data.length - 1 - i] *= i / fade;
+      }
+
+      function createAirLayer(frequency: number, q: number) {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = frequency;
+        filter.Q.value = q;
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(master);
+        source.start();
+        return { filter, gain };
+      }
+
+      const wind = createAirLayer(420, 0.45);
+      const boost = createAirLayer(760, 0.55);
+      const braking = createAirLayer(340, 0.65);
+      const cues = ctx.createGain();
+      cues.gain.value = 0.65;
+      cues.connect(master);
+      cueBus.current = cues;
+      let wasBraking = false;
+      let brakeStarted = 0;
+      let brakeStrength = 0;
 
       function updateAudio() {
-        const speedRatio = speedAudio.current / RUSH_CONFIG.maxSpeed;
+        const speed = Math.max(0, Math.min(1, speedAudio.current / RUSH_CONFIG.maxSpeed));
         const active = soundRef.current && !paused.current && !finished.current;
         const accelerating = throttle.current && !brake.current;
         const now = ctx.currentTime;
-        engine.frequency.setTargetAtTime(65 + speedRatio * 95 + (accelerating ? 18 : 0), now, 0.09);
-        harmonic.frequency.setTargetAtTime(130 + speedRatio * 190, now, 0.09);
-        filter.frequency.setTargetAtTime(
-          accelerating ? 950 + speedRatio * 1500 : 180 + speedRatio * 350,
-          now,
-          0.1,
-        );
-        engineGain.gain.setTargetAtTime(
-          active ? (accelerating ? 0.85 + speedRatio * 0.25 : 0.012 + speedRatio * 0.035) : 0,
-          now,
-          0.08,
-        );
-        brakeGain.gain.setTargetAtTime(
-          active && brake.current && speedRatio > 0.01
-            ? Math.min(0.48, 0.12 + speedRatio * 0.65)
-            : 0,
-          now,
-          0.04,
-        );
+        const isBraking = active && brake.current && speed > 0.025;
+
+        if (isBraking && !wasBraking) {
+          brakeStarted = now;
+          brakeStrength = speed;
+        }
+        wasBraking = isBraking;
+
+        // A brief soft swish on braking, never a sustained squeal.
+        const brakeEnvelope = isBraking ? Math.exp(-(now - brakeStarted) / 0.22) : 0;
+        master.gain.setTargetAtTime(soundRef.current && !paused.current ? 0.75 : 0, now, 0.04);
+        wind.filter.frequency.setTargetAtTime(300 + speed * 450, now, 0.2);
+        wind.gain.gain.setTargetAtTime(active ? speed * 0.32 : 0, now, 0.18);
+        boost.filter.frequency.setTargetAtTime(500 + speed * 500, now, 0.15);
+        boost.gain.gain.setTargetAtTime(active && accelerating ? 0.22 + speed * 0.12 : 0, now, 0.12);
+        braking.gain.gain.setTargetAtTime(brakeEnvelope * brakeStrength * 0.65, now, 0.035);
       }
 
+      updateAudio();
       const timer = window.setInterval(updateAudio, 40);
       audioDispose.current = () => {
         clearInterval(timer);
         void ctx.close().catch(() => {});
         audio.current = null;
+        cueBus.current = null;
       };
       void ctx.resume().catch(() => {});
     } catch {
@@ -118,7 +126,8 @@ export function useTrackAudio({
 
   function cue(notes: number[], duration = 0.13) {
     const ctx = audio.current;
-    if (!ctx || !soundRef.current || ctx.state !== 'running') return;
+    const bus = cueBus.current;
+    if (!ctx || !bus || !soundRef.current || ctx.state !== 'running') return;
     notes.forEach((hz, i) => {
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -126,10 +135,10 @@ export function useTrackAudio({
       oscillator.type = 'sine';
       oscillator.frequency.value = hz;
       gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(0.055, at + 0.025);
+      gain.gain.linearRampToValueAtTime(0.075, at + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
       oscillator.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(bus);
       oscillator.start(at);
       oscillator.stop(at + duration + 0.02);
     });
