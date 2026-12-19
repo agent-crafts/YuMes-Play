@@ -24,30 +24,92 @@
   --nav-active: var(--brand-lime);
   --nav-active-ink: var(--brand-ink);
   color-scheme: dark;
-  --bg: var(--brand-forest); --surface: #1c3026; --surface-alt: #263d30;
-  --border: #354e3e; --text: #f5f7f2; --muted: #b2c4b6;
-  --accent: var(--brand-lime); --accent-strong: var(--brand-lime); --accent-ink: var(--brand-ink);
-  --accent-soft: #2d4733; --secondary: #a8d8b8; --gold: #f3ce7c;
+  --bg: var(--brand-forest);
+  --surface: #1c3026;
+  --surface-alt: #263d30;
+  --border: #354e3e;
+  --text: #f5f7f2;
+  --muted: #b2c4b6;
+  --accent: var(--brand-lime);
+  --accent-strong: var(--brand-lime);
+  --accent-ink: var(--brand-ink);
+  --accent-soft: #2d4733;
+  --secondary: #a8d8b8;
+  --gold: #f3ce7c;
   --shadow: 0 3px 0 #0b1811;
-  background: var(--bg); color: var(--text);
+  background: var(--bg);
+  color: var(--text);
 }
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   color-scheme: light;
-  --bg: var(--brand-paper); --surface: #fff; --surface-alt: #e9efe5;
-  --border: var(--brand-line); --text: var(--brand-ink); --muted: var(--brand-muted);
-  --accent: var(--brand-green); --accent-strong: var(--brand-green); --accent-ink: #fff;
-  --accent-soft: #e8f1da; --secondary: var(--brand-green); --gold: #946319;
+  --bg: var(--brand-paper);
+  --surface: #fff;
+  --surface-alt: #e9efe5;
+  --border: var(--brand-line);
+  --text: var(--brand-ink);
+  --muted: var(--brand-muted);
+  --accent: var(--brand-green);
+  --accent-strong: var(--brand-green);
+  --accent-ink: #fff;
+  --accent-soft: #e8f1da;
+  --secondary: var(--brand-green);
+  --gold: #946319;
   --shadow: 0 3px 0 #dce3dc;
 }
-* {box-sizing:border-box}
-html {min-width:320px;scroll-behavior:smooth}
-body {margin:0;min-height:100dvh}
-button {font:inherit;cursor:pointer;color:inherit;border:0;background:none;touch-action:manipulation}
-button:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
-button:disabled {opacity:.55;cursor:not-allowed}
-h1,h2,h3,p {margin:0}
-img {max-width:100%;display:block}
-button, a {-webkit-tap-highlight-color:transparent}
-[dir=rtl] {font-family: Tahoma, Arial, sans-serif; --display-font: Tahoma, Arial, sans-serif}
-[dir=rtl] .direction-icon {transform:scaleX(-1)}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+* {
+  box-sizing: border-box;
+}
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+img {
+  max-width: 100%;
+  display: block;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+[dir='rtl'] {
+  font-family: Tahoma, Arial, sans-serif;
+  --display-font: Tahoma, Arial, sans-serif;
+}
+[dir='rtl'] .direction-icon {
+  transform: scaleX(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

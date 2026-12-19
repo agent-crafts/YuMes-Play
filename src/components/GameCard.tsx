@@ -1,17 +1,46 @@
-import { Bookmark, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Bookmark } from 'lucide-react';
 import type { Game } from '../core/catalog';
 import type { Copy } from '../core/i18n';
 import { GameArt } from './GameArt';
-export function GameCard({game, t, saved, onSave, onOpen}: {game:Game;t:Copy;saved:boolean;onSave:()=>void;onOpen:()=>void}) {
-  return <article className="game-card">
-    <button className="game-card-main" onClick={onOpen} aria-label={game.title+' — '+t.preview}>
-      <GameArt category={game.category}/>
-      <div className="game-card-content">
-        <div className="game-card-name"><h3>{game.title}</h3><ArrowUpRight size={17}/></div>
-        <span>{t[game.category]}</span>
-        <span className="game-status"><i/>{t.comingSoon}</span>
-      </div>
-    </button>
-    <button className={'bookmark-button '+(saved?'is-saved':'')} title={saved?t.unsaveGame:t.saveGame} aria-label={(saved?t.unsaveGame:t.saveGame)+' '+game.title} aria-pressed={saved} onClick={onSave}><Bookmark size={18} fill={saved?'currentColor':'none'}/></button>
-  </article>;
+
+interface GameCardProps {
+  game: Game;
+  t: Copy;
+  ar?: boolean;
+  saved: boolean;
+  onSave: () => void;
+  onOpen: () => void;
+}
+
+export function GameCard({ game, t, saved, onSave, onOpen, ar = false }: GameCardProps) {
+  const title = ar ? (game.titleAr ?? game.title) : game.title;
+  const saveLabel = saved ? t.unsaveGame : t.saveGame;
+
+  return (
+    <article className="game-card">
+      <button className="game-card-main" onClick={onOpen} aria-label={title + ' — ' + t.preview}>
+        <GameArt category={game.category} />
+        <div className="game-card-content">
+          <div className="game-card-name">
+            <h3>{title}</h3>
+            <ArrowUpRight size={17} />
+          </div>
+          <span>{t[game.category]}</span>
+          <span className="game-status">
+            <i />
+            {t.comingSoon}
+          </span>
+        </div>
+      </button>
+      <button
+        className={'bookmark-button ' + (saved ? 'is-saved' : '')}
+        title={saveLabel}
+        aria-label={saveLabel + ' ' + title}
+        aria-pressed={saved}
+        onClick={onSave}
+      >
+        <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
+      </button>
+    </article>
+  );
 }
