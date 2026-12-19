@@ -56,7 +56,7 @@ export function App() {
  const toggleSaved=(id:string)=>setPrefs(prev=>({...prev,saved:prev.saved.includes(id)?prev.saved.filter(x=>x!==id):[...prev.saved,id]}));
  const toggleLanguage=()=>setPrefs(prev=>({...prev,locale:prev.locale==='en'?'ar':'en'}));
  const install=async()=>{if(installEvent){try{await installEvent.prompt();const result=await installEvent.userChoice;if(result.outcome==='accepted')setPanel(null);}catch{setPanel('install');}finally{setInstallEvent(null);}}else setPanel('install');};
- const gameGrid=(list:Game[]) => <div className="game-grid">{list.map(game=><GameCard key={game.id} game={game} t={t} saved={prefs.saved.includes(game.id)} onSave={()=>toggleSaved(game.id)} onOpen={()=>openGame(game)}/>)}</div>;
+ const gameGrid=(list:Game[]) => <div className="game-grid">{list.map(game=><GameCard ar={ar} key={game.id} game={game} t={t} saved={prefs.saved.includes(game.id)} onSave={()=>toggleSaved(game.id)} onOpen={()=>openGame(game)}/>)}</div>;
  const shown=games.filter(g=>filter==='allGames'||(filter==='saved'?prefs.saved.includes(g.id):g.category===filter));
  const navItems=(mobile:boolean)=><nav className={mobile?'bottom-nav':'desktop-nav'} aria-label={t.mainNav}>{nav.map(({id,icon:Icon})=><button key={id} className={(gameRoute==='#game/neon-rush'?id==='games':page===id)?'active':''} aria-current={(gameRoute==='#game/neon-rush'?id==='games':page===id)?'page':undefined} onClick={()=>navigate(id)}><Icon size={22}/><span>{t[id]}</span>{!mobile&&page===id&&<i/>}</button>)}</nav>;
  if(gameRoute==='#game/neon-rush/coastal') return <NeonRush ar={ar} world="coastal" onExit={()=>goGame('game/neon-rush')}/>;
