@@ -81,7 +81,7 @@ export function App() {
  return <div className="app-shell">
   <aside className="sidebar"><button className="brand-button" onClick={()=>navigate('home')}><Brand/></button>{navItems(false)}<div className="sidebar-bottom"><button className="side-action" onClick={()=>setPanel('themes')}><Palette size={19}/>{t.theme}</button>{!standalone&&<button className="side-action" onClick={install}><ArrowDownToLine size={19}/>{t.install}</button>}<span className="side-tagline">{t.tagline}</span></div></aside>
   <div className="main-shell">
-   <header className="topbar"><button className="brand-button mobile-brand" onClick={()=>navigate('home')}><Brand/></button><span className="desktop-page">{gameRoute==='#game/neon-rush'?rush?.title:t[page]}</span><div className="top-actions">
+   <header className="topbar"><button className="brand-button mobile-brand" onClick={()=>navigate('home')}><Brand/></button><span className="desktop-page">{gameRoute==='#game/neon-rush'?(ar?(rush?.titleAr??rush?.title):rush?.title):t[page]}</span><div className="top-actions">
     {!online&&<span className="offline-pill" title={t.offline}><WifiOff size={17}/></span>}
     <button className="icon-button theme-trigger" aria-label={t.theme} title={t.theme} onClick={()=>setPanel('themes')}><Palette size={20}/></button>
     <button className="language-button" aria-label={t.language} onClick={toggleLanguage}><Globe2 size={18}/><span>{prefs.locale==='en'?'ع':'EN'}</span></button>
