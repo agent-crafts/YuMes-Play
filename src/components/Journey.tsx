@@ -5,7 +5,7 @@ import {worlds,loadProgress,nextLevel} from '../core/journey';
 import './journey.css';
 export function Journey({ar,onOpen}:{ar:boolean;onOpen:(g:Game)=>void}){
  const progress=loadProgress();
- return <div className="journey-list">{games.map(g=>{const w=worlds[g.id],done=nextLevel(progress,g.id)-1;return <button key={g.id} className="journey-world-card surface" onClick={()=>onOpen(g)}><span className="journey-world-icon" style={{background:w.colors[0],color:w.colors[1]}}>{w.symbol}</span><span><strong>{g.title}</strong><small>{ar?w.ar:w.en} · {done}/{w.levels}</small><span className="progress-track"><span style={{width:done/w.levels*100+'%'}}/></span></span><ChevronRight className="direction-icon"/></button>})}</div>;
+ return <div className="journey-list">{games.map(g=>{const w=worlds[g.id],done=nextLevel(progress,g.id)-1;return <button key={g.id} className="journey-world-card surface" onClick={()=>onOpen(g)}><span className="journey-world-icon" style={{background:w.colors[0],color:w.colors[1]}}>{w.symbol}</span><span><strong>{ar?(g.titleAr??g.title):g.title}</strong><small>{ar?w.ar:w.en} · {done}/{w.levels}</small><span className="progress-track"><span style={{width:done/w.levels*100+'%'}}/></span></span><ChevronRight className="direction-icon"/></button>})}</div>;
 }
 export function GameJourney({game,ar}:{game:Game;ar:boolean}){
  const w=worlds[game.id],progress=loadProgress(),next=nextLevel(progress,game.id),[selected,setSelected]=useState(Math.min(next,w.levels)),current=useRef<HTMLButtonElement>(null);
