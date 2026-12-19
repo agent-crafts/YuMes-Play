@@ -311,6 +311,9 @@
   outline-offset: -3px;
 }
 .game-card-content {
+  direction: inherit;
+  text-align: start;
+  justify-items: start;
   padding: 12px 11px 13px;
   display: grid;
   gap: 4px;
@@ -320,12 +323,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  direction: ltr;
+  width: 100%;
+  direction: inherit;
 }
 .game-card-name h3 {
   font-size: 15px;
   font-weight: 850;
   letter-spacing: -0.25px;
+}
+[dir='rtl'] .game-card-name h3 {
+  letter-spacing: normal;
+}
+[dir='rtl'] .game-card-name svg {
+  transform: scaleX(-1);
 }
 .game-card-name svg {
   color: var(--muted);
