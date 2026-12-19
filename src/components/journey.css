@@ -167,6 +167,7 @@
 }
 .resume-actions {
   display: flex;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
   padding: 0 10px 9px;
