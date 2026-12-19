@@ -1,6 +1,6 @@
 export const trackRushIdentity = {
-  title: 'Track Rush',
-  titleAr: 'تحدي المسار',
+  title: 'Joyride',
+  titleAr: 'لفّة',
   description: {
     en: 'Drive through colorful 3D worlds and discover new roads.',
     ar: 'انطلق في عوالم ثلاثية الأبعاد واستكشف طرقًا جديدة.',
