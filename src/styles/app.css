@@ -123,6 +123,9 @@
   background-position: 68% 39%;
   filter: var(--hero-filter);
 }
+[dir='rtl'] .hero-visual {
+  transform: scaleX(-1);
+}
 .hero:after {
   content: '';
   inset: 0;
@@ -912,9 +915,6 @@
   [dir='rtl'] .hero:after {
     background: linear-gradient(270deg, #13231ded 4%, #13231dba 32%, #13231d10 72%, transparent);
   }
-  [dir='rtl'] .hero-visual {
-    transform: scaleX(-1);
-  }
   .hero-copy {
     max-width: 56%;
     padding: 32px;
@@ -1355,4 +1355,13 @@
 .top-actions > button,
 .top-actions > .offline-pill {
   flex-shrink: 0;
+}
+
+/* Keep Arabic hero typography readable without Latin letter compression. */
+[dir='rtl'] .hero h1 {
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+[dir='rtl'] .hero-copy {
+  text-align: start;
 }
