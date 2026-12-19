@@ -265,10 +265,6 @@ export function App() {
                 <WifiOff size={17} />
               </span>
             )}
-            <button className="language-button" aria-label={t.language} onClick={toggleLanguage}>
-              <Globe2 size={18} />
-              <span>{prefs.locale === 'en' ? 'ع' : 'EN'}</span>
-            </button>
             <button
               className="avatar"
               aria-label={t.profile}
