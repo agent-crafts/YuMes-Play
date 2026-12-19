@@ -32,11 +32,12 @@ import { getTrackWorld, getTrackPlayRoute, TRACK_PROFILE } from './routes';
 const nav = [
   { id: 'home', icon: House },
   { id: 'games', icon: Gamepad2 },
+  { id: 'favorites', icon: Bookmark },
   { id: 'journey', icon: Route },
   { id: 'settings', icon: Settings },
 ] as const;
 type Page = (typeof nav)[number]['id'];
-type Filter = 'allGames' | 'saved' | GameCategory;
+type Filter = 'allGames' | GameCategory;
 type InstallEvent = Event & {
   prompt: () => Promise<unknown>;
   userChoice: Promise<{ outcome: string }>;
@@ -197,7 +198,7 @@ export function App() {
   const shown = games.filter(
     (g) =>
       filter === 'allGames' ||
-      (filter === 'saved' ? prefs.saved.includes(g.id) : g.category === filter),
+      g.category === filter,
   );
   const availableGames = games.filter((game) => game.available);
   const upcomingGames = games.filter((game) => !game.available);
@@ -335,7 +336,15 @@ export function App() {
               )}
               {favoriteGames.length > 0 && (
                 <section className="game-section">
-                  <SectionHeading title={t.favorites} />
+                  <SectionHeading
+                    title={t.favorites}
+                    action={
+                      <button className="text-button" onClick={() => navigate('favorites')}>
+                        {t.viewAll}
+                        <ChevronRight size={17} className="direction-icon" />
+                      </button>
+                    }
+                  />
                   {gameGrid(favoriteGames)}
                 </section>
               )}
@@ -352,14 +361,14 @@ export function App() {
               <h1>{t.gameLibrary}</h1>
               <p className="page-subtitle">{t.librarySub}</p>
               <div className="filters" aria-label={t.gameLibrary}>
-                {(['allGames', 'arcade', 'memory', 'reflex', 'saved'] as const).map((f) => (
+                {(['allGames', 'arcade', 'memory', 'reflex'] as const).map((f) => (
                   <button
                     key={f}
                     aria-pressed={filter === f}
                     className={'chip ' + (filter === f ? 'selected' : '')}
                     onClick={() => setFilter(f)}
                   >
-                    {f === 'saved' && <Bookmark size={16} />} {t[f]}
+                    {t[f]}
                   </button>
                 ))}
               </div>
@@ -368,9 +377,26 @@ export function App() {
               ) : (
                 <div className="empty-state surface">
                   <Bookmark size={34} />
-                  <h2>{filter === 'saved' ? t.noSaved : t.noResults}</h2>
-                  <p>{filter === 'saved' ? t.savedSub : ''}</p>
+                  <h2>{t.noResults}</h2>
                   <button className="primary-button" onClick={() => setFilter('allGames')}>
+                    {t.goLibrary}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+          {!gameRoute.startsWith('#game/') && page === 'favorites' && (
+            <section className="page-section">
+              <h1>{t.favorites}</h1>
+              <p className="page-subtitle">{t.favoritesSub}</p>
+              {favoriteGames.length > 0 ? (
+                gameGrid(favoriteGames)
+              ) : (
+                <div className="empty-state surface">
+                  <Bookmark size={34} />
+                  <h2>{t.noSaved}</h2>
+                  <p>{t.savedSub}</p>
+                  <button className="primary-button" onClick={() => navigate('games')}>
                     {t.goLibrary}
                   </button>
                 </div>
