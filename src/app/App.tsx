@@ -171,7 +171,7 @@ export function App() {
       ...prev,
       saved: prev.saved.includes(id) ? prev.saved.filter((x) => x !== id) : [...prev.saved, id],
     }));
-  const changeLanguage = (locale: Locale) => setPrefs((prev) => ({ ...prev, locale }));
+  const changeLanguage = (locale: Locale) => setPrefs((prev) => ({ ...prev, locale, languageSelected: true }));
   const install = async () => {
     if (installEvent) {
       try {
