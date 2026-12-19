@@ -9,16 +9,17 @@
 }
 .topbar {
   height: calc(68px + env(safe-area-inset-top));
-  padding: 0 16px;
-  padding-top: env(safe-area-inset-top);
+  padding-inline: 16px;
+  padding-block-start: env(safe-area-inset-top);
+  padding-block-end: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 10;
 }
 .brand-button {
@@ -27,7 +28,7 @@
   align-items: center;
   min-height: 44px;
   text-align: start;
-  direction: ltr;
+  min-inline-size: 0;
 }
 .brand {
   display: inline-flex;
@@ -57,6 +58,8 @@
 .top-actions {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
   gap: 7px;
 }
 .icon-button,
@@ -81,7 +84,9 @@
 }
 .language-button {
   font-size: 12px;
-  padding: 0 8px;
+  padding-inline: 8px;
+  padding-block: 0;
+  white-space: nowrap;
 }
 .avatar {
   display: none;
@@ -1001,6 +1006,11 @@
   }
   .desktop-page {
     display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
     font-size: 18px;
     font-weight: 800;
   }
@@ -1103,6 +1113,8 @@
   height: 36px;
 }
 .brand-wordmark {
+  direction: ltr;
+  unicode-bidi: isolate;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1332,4 +1344,15 @@
   .brand small {
     font-size: 10px;
   }
+}
+
+/* Keep the Latin wordmark intact while mirroring the header in RTL. */
+[dir='rtl'] .topbar .desktop-page {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
+.top-actions > button,
+.top-actions > .offline-pill {
+  flex-shrink: 0;
 }
