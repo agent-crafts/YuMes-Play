@@ -1,6 +1,8 @@
 // Standalone environment showcase.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+const previewCache = new Map<string,string>();
+let previewQueue: Promise<void> = Promise.resolve();
 type V = [number,number,number];
 const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -13,9 +15,14 @@ export function Environment({onExit,world='valley',preview=false}:{ar:boolean;on
  const road=fantasy?(z:number)=>5*Math.sin(z*.05):urban?(z:number)=>4*Math.sin(z*.045):city?(z:number)=>2.5*Math.sin(z*.035):nile?(z:number)=>3*Math.sin(z*.045):flowers?(z:number)=>7*Math.sin(z*.07)+2*Math.cos(z*.15):desert?(z:number)=>11*Math.sin(z*.038)+5*Math.sin(z*.09):snow?(z:number)=>13*Math.sin(z*.065)+4*Math.sin(z*.13):island?(z:number)=>8*Math.sin(z*.045)+3*Math.cos(z*.085):forest?(z:number)=>6*Math.sin(z*.055)+3*Math.sin(z*.12):valleyRoad;
  const height=fantasy||urban||city||nile?(_x:number,_z:number)=>0:flowers?(x:number,z:number)=>.45*Math.sin(z*.07)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-3.4)/8))*(.8+.6*Math.sin(x*.2+z*.09)):desert?(x:number,z:number)=>.8*Math.sin(z*.045)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-3.8)/9))*(3+2*Math.sin(x*.15+z*.08)+2*Math.cos(z*.07)):snow?(x:number,z:number)=>3*Math.sin(z*.04)+1.4*Math.sin(z*.09)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-3.8)/10))*(6+4*Math.sin(x*.12+z*.05)+3*Math.cos(z*.08)):island?(x:number,z:number)=>{const d=x-road(z);return d>5?Math.max(-2,1-(d-5)*.35):1+Math.min(1,Math.max(0,(-d-4)/10))*(2+Math.sin(z*.09+x*.18));}:forest?(x:number,z:number)=>.65*Math.sin(z*.065)+Math.min(1,Math.max(0,(Math.abs(x-road(z))-2.6)/5))*(1.5+1.2*Math.sin(x*.24+z*.11)):valleyHeight;
  const ref=useRef<HTMLCanvasElement>(null);
+ const [snapshot,setSnapshot]=useState<string|undefined>(()=>preview?previewCache.get(world):undefined);
  useEffect(()=>{
  const canvas=ref.current;if(!canvas)return;
- const gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl)return;
+ let cancelled=false;let dispose=()=>{};
+ const render=()=>{
+ if(cancelled)return;
+ if(preview&&previewCache.has(world)){setSnapshot(previewCache.get(world));return;}
+ const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:preview});if(!gl)return;
  const shader=(type:number,source:string)=>{const s=gl.createShader(type)!;gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s)||'Shader error');return s;};
  const vs=shader(gl.VERTEX_SHADER,`attribute vec3 p,n,c; uniform mat4 view; uniform vec3 eye; uniform float aspect; varying vec3 color; varying float fog; void main(){vec4 q=view*vec4(p,1.); float d=-q.z; gl_Position=vec4(q.x*1.65/aspect,q.y*1.65,1.002*d-.2,d); float light=${city||nile?'.79':'.57'}+${city||nile?'.21':'.43'}*max(0.,dot(normalize(n),normalize(vec3(-.55,.85,-.3)))); color=c*light; fog=smoothstep(35.,155.,distance(p,eye));}`);
  const fs=shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 color; varying float fog; void main(){gl_FragColor=vec4(mix(color,vec3(.70,.84,.87),fog),1.);}');
@@ -127,14 +134,19 @@ export function Environment({onExit,world='valley',preview=false}:{ar:boolean;on
  for(let i=0;i<14;i++){const x=-130+i*20,z=185+rand()*35;ellipsoid(x,4,z,25,15+rand()*20,24,[.35,.54,.48]);}
  for(let i=0;i<13;i++){const x=-100+rand()*200,z=45+rand()*170,y=26+rand()*15;for(let j=0;j<4;j++)ellipsoid(x+j*3,y+rand()*2,z,5,2.1,3,[1,1,.98]);}
  }
- const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const vertexCount=data.length/9;data.length=0;
  for(const [i,name] of ['p','n','c'].entries()){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12);}
  gl.enable(gl.DEPTH_TEST);gl.clearColor(space?.07:ocean?.12:forest?.62:.47,space?.10:ocean?.48:forest?.78:.75,space?.23:ocean?.72:forest?.72:.91,1);
  const view=gl.getUniformLocation(program,'view'),eye=gl.getUniformLocation(program,'eye'),aspect=gl.getUniformLocation(program,'aspect');
  let frame=0,start=0;
- const draw=(now:number)=>{if(!start)start=now;const z=preview?(urban?5:city?8:nile?10:flowers?20:desert?12:snow?18:island?25:14):4+((now-start)/1000*2.5)%150;const e:V=[road(z),height(road(z),z)+(city||nile?2.65:3.3),z];const target:V=[road(z+15),height(road(z+15),z+15)+1,z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(view,false,new Float32Array([right[0],up[0],back[0],0,right[1],up[1],back[1],0,right[2],up[2],back[2],0,-dot(right,e),-dot(up,e),-dot(back,e),1]));gl.uniform3fv(eye,e);gl.uniform1f(aspect,w/h);gl.drawArrays(gl.TRIANGLES,0,data.length/9);if(!preview)frame=requestAnimationFrame(draw);};
- frame=requestAnimationFrame(draw);return()=>{cancelAnimationFrame(frame);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);};
+ const draw=(now:number)=>{if(!start)start=now;const z=preview?(urban?5:city?8:nile?10:flowers?20:desert?12:snow?18:island?25:14):4+((now-start)/1000*2.5)%150;const e:V=[road(z),height(road(z),z)+(city||nile?2.65:3.3),z];const target:V=[road(z+15),height(road(z+15),z+15)+1,z+15];const back=unit(sub(e,target)),right=unit(cross([0,1,0],back)),up=cross(back,right);const dpr=Math.min(devicePixelRatio,1.5),w=preview?480:Math.max(1,Math.round(canvas.clientWidth*dpr)),h=preview?260:Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(view,false,new Float32Array([right[0],up[0],back[0],0,right[1],up[1],back[1],0,right[2],up[2],back[2],0,-dot(right,e),-dot(up,e),-dot(back,e),1]));gl.uniform3fv(eye,e);gl.uniform1f(aspect,w/h);gl.drawArrays(gl.TRIANGLES,0,vertexCount);if(!preview)frame=requestAnimationFrame(draw);};
+ dispose=()=>{cancelAnimationFrame(frame);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);gl.getExtension('WEBGL_lose_context')?.loseContext();};
+ if(preview){try{draw(performance.now());const image=canvas.toDataURL('image/webp',.86);previewCache.set(world,image);if(!cancelled)setSnapshot(image);}finally{dispose();dispose=()=>{};}}else frame=requestAnimationFrame(draw);
+ };
+ if(preview){previewQueue=previewQueue.catch(()=>{}).then(()=>new Promise<void>(resolve=>{requestAnimationFrame(()=>{try{render();}catch(error){console.warn('Preview unavailable',world,error);}finally{resolve();}});}));}else render();
+ return()=>{cancelled=true;dispose();};
  },[world,preview]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(!preview&&e.key==='Escape')onExit();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[onExit,preview]);
+ if(preview&&snapshot)return <img src={snapshot} alt="" style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>;
  return <canvas ref={ref} aria-label={city?'Happy City environment':nile?'Nile Village environment':flowers?'Flower Paradise environment':desert?'Golden Desert environment':snow?'Snowy Mountains environment':island?'Tropical Island environment':forest?'Whispering Forest environment':'Green Valley environment'} style={preview?{width:'100%',height:'100%',display:'block'}:{position:'fixed',inset:0,width:'100%',height:'100%',zIndex:1000,display:'block',background:'#78bfe8'}} onDoubleClick={preview?undefined:onExit}/>;
 }
