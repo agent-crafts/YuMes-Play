@@ -5,9 +5,9 @@ import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
 import { loadPreferences, savePreferences } from '../core/preferences';
 import { themes, type Theme } from '../core/themes';
-import { NeonRush } from '../games/neon-rush/NeonRush';
+import { TrackRush, TrackRushProfile } from '../games/track-rush';
 import { Brand } from '../components/Brand';
-import { GameProfile } from '../components/GameProfile';
+
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
@@ -59,24 +59,24 @@ export function App() {
  const gameGrid=(list:Game[]) => <div className="game-grid">{list.map(game=><GameCard ar={ar} key={game.id} game={game} t={t} saved={prefs.saved.includes(game.id)} onSave={()=>toggleSaved(game.id)} onOpen={()=>openGame(game)}/>)}</div>;
  const shown=games.filter(g=>filter==='allGames'||(filter==='saved'?prefs.saved.includes(g.id):g.category===filter));
  const navItems=(mobile:boolean)=><nav className={mobile?'bottom-nav':'desktop-nav'} aria-label={t.mainNav}>{nav.map(({id,icon:Icon})=><button key={id} className={(gameRoute==='#game/neon-rush'?id==='games':page===id)?'active':''} aria-current={(gameRoute==='#game/neon-rush'?id==='games':page===id)?'page':undefined} onClick={()=>navigate(id)}><Icon size={22}/><span>{t[id]}</span>{!mobile&&page===id&&<i/>}</button>)}</nav>;
- if(gameRoute==='#game/neon-rush/coastal') return <NeonRush ar={ar} world="coastal" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/alpine') return <NeonRush ar={ar} world="alpine" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/arabian') return <NeonRush ar={ar} world="arabian" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/future') return <NeonRush ar={ar} world="future" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/candy') return <NeonRush ar={ar} world="candy" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/dino') return <NeonRush ar={ar} world="dino" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/sky') return <NeonRush ar={ar} world="sky" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/ocean') return <NeonRush ar={ar} world="ocean" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/magic') return <NeonRush ar={ar} world="magic" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/space') return <NeonRush ar={ar} world="space" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/city') return <NeonRush ar={ar} world="city" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/nile') return <NeonRush ar={ar} world="nile" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/flowers') return <NeonRush ar={ar} world="flowers" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/desert') return <NeonRush ar={ar} world="desert" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/snow') return <NeonRush ar={ar} world="snow" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/island') return <NeonRush ar={ar} world="island" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/forest') return <NeonRush ar={ar} world="forest" onExit={()=>goGame('game/neon-rush')}/>;
- if(gameRoute==='#game/neon-rush/play') return <NeonRush ar={ar} onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/coastal') return <TrackRush ar={ar} world="coastal" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/alpine') return <TrackRush ar={ar} world="alpine" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/arabian') return <TrackRush ar={ar} world="arabian" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/future') return <TrackRush ar={ar} world="future" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/candy') return <TrackRush ar={ar} world="candy" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/dino') return <TrackRush ar={ar} world="dino" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/sky') return <TrackRush ar={ar} world="sky" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/ocean') return <TrackRush ar={ar} world="ocean" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/magic') return <TrackRush ar={ar} world="magic" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/space') return <TrackRush ar={ar} world="space" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/city') return <TrackRush ar={ar} world="city" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/nile') return <TrackRush ar={ar} world="nile" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/flowers') return <TrackRush ar={ar} world="flowers" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/desert') return <TrackRush ar={ar} world="desert" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/snow') return <TrackRush ar={ar} world="snow" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/island') return <TrackRush ar={ar} world="island" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/forest') return <TrackRush ar={ar} world="forest" onExit={()=>goGame('game/neon-rush')}/>;
+ if(gameRoute==='#game/neon-rush/play') return <TrackRush ar={ar} onExit={()=>goGame('game/neon-rush')}/>;
 
  return <div className="app-shell">
   <aside className="sidebar"><button className="brand-button" onClick={()=>navigate('home')}><Brand/></button>{navItems(false)}<div className="sidebar-bottom"><button className="side-action" onClick={()=>setPanel('themes')}><Palette size={19}/>{t.theme}</button>{!standalone&&<button className="side-action" onClick={install}><ArrowDownToLine size={19}/>{t.install}</button>}<span className="side-tagline">{t.tagline}</span></div></aside>
@@ -89,7 +89,7 @@ export function App() {
    </div></header>
    <main className="content" id="main">
     {needRefresh&&<div className="update-banner" role="status">{t.update}<button className="text-button" onClick={()=>void updateServiceWorker(true)}>{t.reload}</button></div>}
-    {gameRoute==='#game/neon-rush'&&rush&&<GameProfile game={rush} ar={ar} saved={prefs.saved.includes(rush.id)} onSave={()=>toggleSaved(rush.id)} onPlay={(world)=>goGame(world==='candy'||world==='dino'||world==='sky'||world==='ocean'||world==='magic'||world==='space'||world==='coastal'||world==='alpine'||world==='arabian'||world==='future'?'game/neon-rush/'+world:world==='city'?'game/neon-rush/city':world==='nile'?'game/neon-rush/nile':world==='flowers'?'game/neon-rush/flowers':world==='desert'?'game/neon-rush/desert':world==='snow'?'game/neon-rush/snow':world==='island'?'game/neon-rush/island':world==='forest'?'game/neon-rush/forest':'game/neon-rush/play')}/>}
+    {gameRoute==='#game/neon-rush'&&rush&&<TrackRushProfile game={rush} ar={ar} saved={prefs.saved.includes(rush.id)} onSave={()=>toggleSaved(rush.id)} onPlay={(world)=>goGame(world==='candy'||world==='dino'||world==='sky'||world==='ocean'||world==='magic'||world==='space'||world==='coastal'||world==='alpine'||world==='arabian'||world==='future'?'game/neon-rush/'+world:world==='city'?'game/neon-rush/city':world==='nile'?'game/neon-rush/nile':world==='flowers'?'game/neon-rush/flowers':world==='desert'?'game/neon-rush/desert':world==='snow'?'game/neon-rush/snow':world==='island'?'game/neon-rush/island':world==='forest'?'game/neon-rush/forest':'game/neon-rush/play')}/>}
     {!gameRoute.startsWith('#game/')&&page==='home'&&<>
       {!standalone&&<section className="daily-card surface"><span className="daily-icon"><ArrowDownToLine size={26}/></span><div><h2>{ar?'ثبّت YuMes Play':'Install YuMes Play'}</h2><p>{ar?'افتح التطبيق من الشاشة الرئيسية والعب بدون إنترنت بعد تحميله.':'Launch from your home screen and use the app offline after loading.'}</p></div><button className="text-button" onClick={install}>{t.install}</button></section>}
       <section className="hero">
