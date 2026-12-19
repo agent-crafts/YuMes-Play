@@ -7,7 +7,7 @@ import {
   Gamepad2,
   Globe2,
   House,
-  Route,
+  Gamepad,
   Palette,
   Sparkles,
   Settings,
@@ -33,7 +33,7 @@ const nav = [
   { id: 'home', icon: House },
   { id: 'games', icon: Gamepad2 },
   { id: 'favorites', icon: Bookmark },
-  { id: 'journey', icon: Route },
+  { id: 'journey', icon: Gamepad },
   { id: 'settings', icon: Settings },
 ] as const;
 type Page = (typeof nav)[number]['id'];
