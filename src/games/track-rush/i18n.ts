@@ -1,4 +1,12 @@
-export const trackRushIdentity = { title: 'Track Rush', titleAr: 'تحدي المسار', description: { en: 'Drive through colorful 3D worlds and discover new roads.', ar: 'انطلق في عوالم ثلاثية الأبعاد واستكشف طرقًا جديدة.' } };
+export const trackRushIdentity = {
+  title: 'Track Rush',
+  titleAr: 'تحدي المسار',
+  description: {
+    en: 'Drive through colorful 3D worlds and discover new roads.',
+    ar: 'انطلق في عوالم ثلاثية الأبعاد واستكشف طرقًا جديدة.',
+  },
+};
+
 export const trackTranslations = {
   "km/h": "كم/س",
   "m": "م",
@@ -35,4 +43,6 @@ export const trackTranslations = {
   "Adventures beyond reality": "مغامرات خارج حدود الواقع"
 } as const;
 export type TrackTextKey = keyof typeof trackTranslations;
-export function trackText(ar:boolean,key:TrackTextKey):string { return ar ? trackTranslations[key] : key; }
+export function trackText(ar: boolean, key: TrackTextKey): string {
+  return ar ? trackTranslations[key] : key;
+}
