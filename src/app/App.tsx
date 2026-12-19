@@ -4,18 +4,14 @@ import {
   ArrowDownToLine,
   Bookmark,
   ChevronRight,
-  Coins,
   Gamepad2,
   Globe2,
   House,
   Route,
-  LockKeyhole,
   Palette,
   Sparkles,
   Settings,
-  Trophy,
   WifiOff,
-  Zap,
 } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { copy, type Copy } from '../core/i18n';
@@ -84,6 +80,9 @@ export function App() {
     } else setSelected(game);
   };
   const goGame = (route: string) => {
+    if (getTrackWorld('#' + route) && rush) {
+      setPrefs((prev) => ({ ...prev, lastPlayed: rush.id }));
+    }
     location.hash = route;
     setGameRoute('#' + route);
     window.scrollTo(0, 0);
@@ -200,6 +199,10 @@ export function App() {
       filter === 'allGames' ||
       (filter === 'saved' ? prefs.saved.includes(g.id) : g.category === filter),
   );
+  const availableGames = games.filter((game) => game.available);
+  const upcomingGames = games.filter((game) => !game.available);
+  const favoriteGames = games.filter((game) => prefs.saved.includes(game.id));
+  const lastPlayed = availableGames.find((game) => game.id === prefs.lastPlayed);
   const mobileNav = nav.filter(({ id }) => id !== 'settings');
   const navItems = (mobile: boolean) => (
     <nav className={mobile ? 'bottom-nav' : 'desktop-nav'} aria-label={t.mainNav}>
@@ -295,24 +298,6 @@ export function App() {
           )}
           {!gameRoute.startsWith('#game/') && page === 'home' && (
             <>
-              {!standalone && (
-                <section className="daily-card surface">
-                  <span className="daily-icon">
-                    <ArrowDownToLine size={26} />
-                  </span>
-                  <div>
-                    <h2>{ar ? 'ثبّت YuMes Play' : 'Install YuMes Play'}</h2>
-                    <p>
-                      {ar
-                        ? 'افتح التطبيق من الشاشة الرئيسية والعب بدون إنترنت بعد تحميله.'
-                        : 'Launch from your home screen and use the app offline after loading.'}
-                    </p>
-                  </div>
-                  <button className="text-button" onClick={install}>
-                    {t.install}
-                  </button>
-                </section>
-              )}
               <section className="hero">
                 <div className="hero-visual" aria-hidden="true" />
                 <div className="hero-copy">
@@ -328,55 +313,38 @@ export function App() {
                   </button>
                 </div>
               </section>
-              <section className="quick-progress surface">
-                <div className="progress-top">
-                  <span className="progress-icon">
-                    <Zap size={25} fill="currentColor" />
-                  </span>
-                  <div className="progress-info">
-                    <h2>{t.progress}</h2>
-                    <p>
-                      {t.level} 1 <span>·</span> 0 / 100 {t.xp}
-                    </p>
-                  </div>
-                  <span className="coin-count">
-                    <Coins size={20} /> 0
-                  </span>
-                </div>
-                <div
-                  className="progress-track"
-                  role="progressbar"
-                  aria-label={t.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={0}
-                >
-                  <span style={{ width: '0%' }} />
-                </div>
-                <p className="progress-foot">{t.startProgress}</p>
-              </section>
-              <section className="game-section">
-                <SectionHeading
-                  title={t.upcoming}
-                  action={
-                    <button className="text-button" onClick={() => navigate('games')}>
-                      {t.viewAll}
-                      <ChevronRight size={17} className="direction-icon" />
-                    </button>
-                  }
-                />
-                {gameGrid(games)}
-              </section>
-              <section className="daily-card surface">
-                <span className="daily-icon">
-                  <Trophy size={28} />
-                </span>
-                <div>
-                  <h2>{t.daily}</h2>
-                  <p>{t.dailySub}</p>
-                </div>
-                <LockKeyhole size={19} className="muted" />
-              </section>
+              {lastPlayed && (
+                <section className="game-section">
+                  <SectionHeading title={t.continuePlaying} />
+                  {gameGrid([lastPlayed])}
+                </section>
+              )}
+              {availableGames.length > 0 && (
+                <section className="game-section">
+                  <SectionHeading
+                    title={t.playNow}
+                    action={
+                      <button className="text-button" onClick={() => navigate('games')}>
+                        {t.viewAll}
+                        <ChevronRight size={17} className="direction-icon" />
+                      </button>
+                    }
+                  />
+                  {gameGrid(availableGames)}
+                </section>
+              )}
+              {favoriteGames.length > 0 && (
+                <section className="game-section">
+                  <SectionHeading title={t.favorites} />
+                  {gameGrid(favoriteGames)}
+                </section>
+              )}
+              {upcomingGames.length > 0 && (
+                <section className="game-section">
+                  <SectionHeading title={t.upcoming} />
+                  {gameGrid(upcomingGames)}
+                </section>
+              )}
             </>
           )}
           {!gameRoute.startsWith('#game/') && page === 'games' && (
