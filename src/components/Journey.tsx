@@ -1,34 +1,50 @@
-import { useEffect, useRef, useState } from 'react';
-import { LockKeyhole, Star, ChevronRight } from 'lucide-react';
-import { games, type Game } from '../core/catalog';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { LockKeyhole, Star, ChevronRight, Play } from 'lucide-react';
+import { type Game } from '../core/catalog';
 import { worlds, loadProgress, nextLevel } from '../core/journey';
 import './journey.css';
-export function Journey({ ar, onOpen }: { ar: boolean; onOpen: (g: Game) => void }) {
-  const progress = loadProgress();
+import { GameArt } from './GameArt';
+
+export function Journey({
+  games,
+  ar,
+  onOpen,
+  onResume,
+  getDetails,
+}: {
+  games: Game[];
+  ar: boolean;
+  onOpen: (game: Game) => void;
+  onResume: (game: Game) => void;
+  getDetails: (game: Game) => { art?: ReactNode; subtitle?: string; stat?: string };
+}) {
   return (
-    <div className="journey-list">
-      {games.map((g) => {
-        const w = worlds[g.id],
-          done = nextLevel(progress, g.id) - 1;
+    <div className="resume-grid">
+      {games.map((game) => {
+        const details = getDetails(game);
         return (
-          <button key={g.id} className="journey-world-card surface" onClick={() => onOpen(g)}>
-            <span
-              className="journey-world-icon"
-              style={{ background: w.colors[0], color: w.colors[1] }}
-            >
-              {w.symbol}
-            </span>
-            <span>
-              <strong>{ar ? (g.titleAr ?? g.title) : g.title}</strong>
-              <small>
-                {ar ? w.ar : w.en} · {done}/{w.levels}
-              </small>
-              <span className="progress-track">
-                <span style={{ width: (done / w.levels) * 100 + '%' }} />
-              </span>
-            </span>
-            <ChevronRight className="direction-icon" />
-          </button>
+          <article key={game.id} className="resume-card surface">
+            <button className="resume-game-main" onClick={() => onOpen(game)}>
+              <div className="resume-art">
+                {details.art ?? <GameArt category={game.category} />}
+              </div>
+              <div className="resume-copy">
+                <h3>{ar ? (game.titleAr ?? game.title) : game.title}</h3>
+                {details.subtitle && <p>{ar ? 'آخر مغامرة: ' : 'Last adventure: '}{details.subtitle}</p>}
+                {details.stat && <small>{details.stat}</small>}
+              </div>
+            </button>
+            <div className="resume-actions">
+              <button className="primary-button" onClick={() => onResume(game)}>
+                <Play size={18} />
+                {ar ? 'كمّل لعب' : 'Continue playing'}
+              </button>
+              <button className="resume-details" onClick={() => onOpen(game)}>
+                {ar ? 'المغامرات' : 'Adventures'}
+                <ChevronRight size={17} className="direction-icon" />
+              </button>
+            </div>
+          </article>
         );
       })}
     </div>

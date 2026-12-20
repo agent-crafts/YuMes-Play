@@ -1,23 +1,64 @@
 // Track Rush gameplay and 3D environment renderer.
 import { useEffect, useRef, useState } from 'react';
-import { RUSH_CONFIG } from './config';
+import { RUSH_CONFIG, trackLapLength, trackDuration } from './config';
+import { worldRoad, createWorldChallenges, worldStructures } from './worldExperience';
+import { valleyRoad, VALLEY_BRIDGES, VALLEY_TUNNELS, VALLEY_BRIDGE_RAMP } from './valleyRoute';
 import { trackText, type TrackTextKey } from './i18n';
 import { cross, dot, sub, unit, type V } from './math';
 import { useTrackAudio } from './useTrackAudio';
+import { carColorRgb, readCarColor } from './carColor';
+import { LapCelebration } from './LapCelebration';
+import { GameDialog } from '../../components/GameDialog';
+import {
+  advanceValleyChallenges, createValleyChallenges, valleyNotice, type ValleyNotice,
+} from './valleyChallenges';
+import { buildValleyScenery } from './ValleyScenery';
+import { ValleyChallengeBanner } from './ValleyChallengeBanner';
 
 const previewCache = new Map<string, string>();
 let previewQueue: Promise<void> = Promise.resolve();
-const valleyRoad = (z: number) => 9 * Math.sin(z * 0.032) + 4 * Math.sin(z * 0.071);
 const valleyHeight = (x: number, z: number) =>
   1.3 * Math.sin(z * 0.036) +
-  Math.min(1, Math.max(0, (Math.abs(x - valleyRoad(z)) - 5) / 13)) *
+  Math.min(1, Math.max(0, (Math.abs(x - valleyRoad(z)) - 9) / 16)) *
     (3 + 2 * Math.sin(x * 0.12 + z * 0.04) + 2 * Math.cos(z * 0.09 - x * 0.08));
+// Weather is rendered in world space behind the vehicle, with depth testing.
+function weatherMesh(
+  carZ: number, seconds: number, intensity: number, snow: boolean,
+  road: (z: number) => number, deck: (z: number) => number,
+): number[] {
+  const data: number[] = [];
+  const random = (seed: number) => {
+    const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  const color: V = snow ? [.93, .97, 1] : [.71, .83, .91];
+  const vertex = (x: number, y: number, z: number) => data.push(x, y, z, 0, 0, -1, ...color);
+  const first = Math.floor(carZ / 45);
+  for (let section = first; section <= first + 2; section++) {
+    for (let i = 0; i < Math.floor(150 * intensity); i++) {
+      const seed = section * 251 + i + 1;
+      const z = section * 45 + random(seed) * 45;
+      if (z < carZ + 2.5 || z > carZ + 60) continue;
+      const x = road(z) + (random(seed + 700) - .5) * 36 +
+        (snow ? Math.sin(seconds * 1.4 + seed) * .3 : 0);
+      const fall = snow ? .8 + random(seed + 900) : 8 + random(seed + 900) * 5;
+      const y = deck(z) + ((random(seed + 1200) * 16 - seconds * fall) % 16 + 16) % 16;
+      const w = snow ? .045 : .018;
+      const h = snow ? .07 : .42;
+      const dx = snow ? 0 : .07;
+      vertex(x-w,y,z); vertex(x+w,y,z); vertex(x+dx+w,y-h,z);
+      vertex(x-w,y,z); vertex(x+dx+w,y-h,z); vertex(x+dx-w,y-h,z);
+    }
+  }
+  return data;
+}
 export function TrackRush({
   ar,
   onExit,
   world = 'valley',
   preview = false,
-  durationSeconds = RUSH_CONFIG.durationSeconds,
+  carPreviewColor,
+  durationSeconds: requestedDuration,
 }: {
   ar: boolean;
   onExit: () => void;
@@ -41,8 +82,11 @@ export function TrackRush({
     | 'magic'
     | 'space';
   preview?: boolean;
+  carPreviewColor?: string;
   durationSeconds?: number;
 }) {
+  const lapLength = trackLapLength(world);
+  const durationSeconds = requestedDuration ?? trackDuration(world);
   const t = (key: TrackTextKey) => trackText(ar, key);
   const km = t('km/h'),
     meter = t('m');
@@ -65,7 +109,7 @@ export function TrackRush({
     magic = world === 'magic',
     space = world === 'space',
     fantasy = candy || dino || sky || ocean || magic || space;
-  const road = fantasy
+  const originalRoad = fantasy
     ? (z: number) => 5 * Math.sin(z * 0.05)
     : urban
       ? (z: number) => 4 * Math.sin(z * 0.045)
@@ -84,6 +128,7 @@ export function TrackRush({
                   : forest
                     ? (z: number) => 6 * Math.sin(z * 0.055) + 3 * Math.sin(z * 0.12)
                     : valleyRoad;
+  const road = world === 'valley' ? valleyRoad : (z: number) => worldRoad(world, z, originalRoad);
   const height =
     fantasy || urban || city || nile
       ? (_x: number, _z: number) => 0
@@ -143,6 +188,7 @@ export function TrackRush({
     space: { bridges: [30, 85, 140], tunnels: [57, 112], rise: 6, width: 5, span: 12 },
   };
   const route = profiles[world];
+  const structures = worldStructures(world, VALLEY_BRIDGES, VALLEY_TUNNELS);
   const bump = (z: number, center: number, span: number) => {
     const t = Math.abs(z - center) / span;
     return t >= 1 ? 0 : (1 + Math.cos(Math.PI * t)) * 0.5;
@@ -153,11 +199,7 @@ export function TrackRush({
     route.rise *
       Math.max(
         0,
-        ...route.bridges.flatMap((t) =>
-          [-1, 0, 1].map((k) =>
-            bump(z, t + (Math.floor(z / length) + k) * length, route.span * 1.8),
-          ),
-        ),
+        ...(route.bridges.length ? structures.bridges.map((center) => bump(z, center, route.span * 1.8)) : []),
       );
   const ref = useRef<HTMLCanvasElement>(null);
   const [pressed, setPressed] = useState(false);
@@ -167,6 +209,10 @@ export function TrackRush({
   const paused = useRef(false);
   const started = useRef(false);
   const [isPaused, setPaused] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const lastCelebratedLap = useRef(0);
+  const [celebration, setCelebration] = useState<{ lap: number; finished: boolean } | null>(null);
+  const [challengeHud, setChallengeHud] = useState<ValleyNotice | null>(null);
   const [hud, setHud] = useState({
     time: durationSeconds,
     distance: 0,
@@ -178,11 +224,10 @@ export function TrackRush({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [best, setBest] = useState(0);
   const [sound, setSound] = useState(true);
-  const [precip, setPrecip] = useState(0);
   const soundRef = useRef(true);
   const speedAudio = useRef(0);
   const [snapshot, setSnapshot] = useState<string | undefined>(() =>
-    preview ? previewCache.get(world) : undefined,
+    preview && !carPreviewColor ? previewCache.get(world) : undefined,
   );
   useEffect(() => {
     const canvas = ref.current;
@@ -191,7 +236,7 @@ export function TrackRush({
     let dispose = () => {};
     const render = () => {
       if (cancelled) return;
-      if (preview && previewCache.has(world)) {
+      if (preview && !carPreviewColor && previewCache.has(world)) {
         setSnapshot(previewCache.get(world));
         return;
       }
@@ -211,7 +256,7 @@ export function TrackRush({
       };
       const vs = shader(
         gl.VERTEX_SHADER,
-        `attribute vec3 p,n,c; uniform mat4 view; uniform vec3 eye; uniform float aspect; uniform float zoom; uniform vec3 sunDir; uniform float daylight; uniform float weather; uniform float clock; varying vec3 color; varying float fog; void main(){vec3 pp=p; if(n.y<.65&&c.g>c.r*1.35&&c.g>c.b*1.25)pp.x+=sin(clock*1.8+p.z*.2)*.08; vec4 q=view*vec4(pp,1.); float d=-q.z; gl_Position=vec4(q.x*zoom/aspect,q.y*zoom,1.002*d-.2,d); float light=.62+.38*max(0.,dot(normalize(n),sunDir)); float lamp=pow(max(0.,cos(p.z*.314159)),8.)*exp(-abs(p.x-eye.x)*.09); color=c*light*mix(vec3(.76,.83,1.),vec3(1.,.97,.89),daylight)*mix(.80,1.,daylight)+c*lamp*(1.-daylight)*.35; fog=smoothstep(35.-weather*15.,155.-weather*65.,distance(p,eye));}`,
+        `attribute vec3 p,n,c; uniform mat4 view; uniform vec3 eye; uniform float aspect; uniform float zoom; uniform vec3 sunDir; uniform float daylight; uniform float weather; uniform float clock; uniform float wind; varying vec3 color; varying float fog; void main(){vec3 pp=p; if(wind>.5&&n.y<.65&&c.g>c.r*1.35&&c.g>c.b*1.25)pp.x+=sin(clock*1.8+p.z*.2)*.08; vec4 q=view*vec4(pp,1.); float d=-q.z; gl_Position=vec4(q.x*zoom/aspect,q.y*zoom,1.002*d-.2,d); float light=.62+.38*max(0.,dot(normalize(n),sunDir)); float lamp=pow(max(0.,cos(p.z*.314159)),8.)*exp(-abs(p.x-eye.x)*.09); color=c*light*mix(vec3(.76,.83,1.),vec3(1.,.97,.89),daylight)*mix(.80,1.,daylight)+c*lamp*(1.-daylight)*.35; fog=smoothstep(35.-weather*15.,155.-weather*65.,distance(p,eye));}`,
       );
       const fs = shader(
         gl.FRAGMENT_SHADER,
@@ -306,34 +351,90 @@ export function TrackRush({
         panel(carData, a[0], a[1], a[2], a[3], col);
         panel(carData, b[3], b[2], b[1], b[0], col);
       };
-      shell(
-        [
-          [-1.95, 0.76, 0.3, 0.68, 0.62],
-          [-1.55, 0.98, 0.28, 0.88, 0.86],
-          [-0.45, 1, 0.28, 0.92, 0.91],
-          [0.85, 0.98, 0.28, 0.85, 0.76],
-          [1.85, 0.78, 0.32, 0.68, 0.57],
-        ],
-        [0.06, 0.48, 0.92],
-      );
-      shell(
-        [
-          [-0.95, 0.73, 0.83, 0.69, 0.86],
-          [-0.48, 0.72, 0.85, 0.57, 1.39],
-          [0.4, 0.7, 0.79, 0.55, 1.36],
-          [1.05, 0.67, 0.72, 0.63, 0.76],
-        ],
-        [0.08, 0.16, 0.23],
-      );
-      boxMesh(carData, 0, 1.36, -0.04, 1.12, 0.055, 0.86, [0.08, 0.43, 0.83]);
-      boxMesh(carData, 0, 0.28, -1.91, 1.48, 0.18, 0.12, [0.07, 0.09, 0.12]);
-      for (const side of [-1, 1]) {
-        boxMesh(carData, side * 0.56, 0.63, -1.94, 0.48, 0.13, 0.055, [1, 0.06, 0.035]);
-        boxMesh(carData, side * 0.65, 0.49, 1.81, 0.35, 0.1, 0.08, [0.94, 0.98, 1]);
-        boxMesh(carData, side * 0.66, 0.86, -1.45, 0.1, 0.2, 0.15, [0.05, 0.09, 0.13]);
+      // Compact closed-cabin pickup with rounded fenders.
+      const paint: V = carColorRgb(carPreviewColor ?? readCarColor());
+      const trim: V = [0.055, 0.075, 0.105];
+      const silver: V = [0.55, 0.61, 0.69];
+      const tube = (a: V, b: V, radius: number, color: V) => {
+        const axis = unit(sub(b, a));
+        const u = unit(cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+        const v = cross(axis, u);
+        const point = (p: V, t: number): V => [
+          p[0] + radius * (u[0] * Math.cos(t) + v[0] * Math.sin(t)),
+          p[1] + radius * (u[1] * Math.cos(t) + v[1] * Math.sin(t)),
+          p[2] + radius * (u[2] * Math.cos(t) + v[2] * Math.sin(t)),
+        ];
+        for (let j = 0; j < 12; j++) {
+          const t = j * Math.PI / 6, next = (j + 1) * Math.PI / 6;
+          panel(carData, point(a, t), point(a, next), point(b, next), point(b, t), color);
+          face(carData, a, point(a, next), point(a, t), color);
+          face(carData, b, point(b, t), point(b, next), color);
+        }
+      };
+      shell([
+        [-1.62, 0.67, 0.32, 0.76, 0.68],
+        [-1.42, 0.86, 0.28, 0.89, 0.79],
+        [-0.76, 0.86, 0.28, 0.82, 0.79],
+        [-0.45, 0.78, 0.28, 0.73, 0.79],
+        [0.48, 0.78, 0.28, 0.73, 0.79],
+        [0.82, 0.86, 0.28, 0.84, 0.77],
+        [1.42, 0.84, 0.32, 0.78, 0.67],
+        [1.65, 0.64, 0.38, 0.62, 0.58],
+      ], paint);
+      // Match the roof stripes on the sloping hood.
+      for (const center of [-0.15, 0.15]) {
+        const hood = [[0.94, 0.814], [1.42, 0.67], [1.62, 0.619]];
+        for (let i = 0; i < hood.length - 1; i++) {
+          const [z0, y0] = hood[i], [z1, y1] = hood[i + 1];
+          const left = center - 0.055, right = center + 0.055, lift = 0.009;
+          panel(carData, [left, y0 + lift, z0], [left, y1 + lift, z1],
+            [right, y1 + lift, z1], [right, y0 + lift, z0], [0.94, 0.96, 1]);
+        }
       }
-      boxMesh(carData, 0, 1.04, -1.47, 1.75, 0.09, 0.31, [0.06, 0.12, 0.18]);
-      boxMesh(carData, 0, 0.48, -1.98, 0.32, 0.13, 0.025, [0.92, 0.94, 0.98]);
+      // Closed cab with chamfered roof and inset dark windows.
+      shell([
+        [-0.56, 0.72, 0.78, 0.66, 0.86],
+        [-0.43, 0.72, 0.79, 0.57, 1.32],
+        [-0.31, 0.70, 0.79, 0.54, 1.39],
+        [0.39, 0.69, 0.79, 0.53, 1.38],
+        [0.51, 0.68, 0.79, 0.56, 1.30],
+        [0.92, 0.65, 0.76, 0.62, 0.82],
+      ], [0.10, 0.22, 0.33]);
+      shell([
+        [-0.43, 0.57, 1.31, 0.52, 1.37],
+        [-0.30, 0.56, 1.38, 0.49, 1.43],
+        [0.38, 0.55, 1.37, 0.48, 1.42],
+        [0.51, 0.56, 1.29, 0.52, 1.34],
+      ], paint);
+      boxMesh(carData, 0, 0.79, -1.06, 1.29, 0.025, 0.92, trim);
+      boxMesh(carData, 0, 0.79, -1.51, 1.49, 0.20, 0.14, paint);
+      boxMesh(carData, 0, 0.29, -1.65, 1.55, 0.19, 0.18, trim);
+      boxMesh(carData, 0, 0.32, -1.75, 0.77, 0.12, 0.08, silver);
+      boxMesh(carData, 0, 0.33, 1.62, 1.4, 0.13, 0.15, trim);
+      // Front headlights, inset lenses and the central grille.
+      boxMesh(carData, 0, 0.46, 1.67, 0.48, 0.12, 0.07, trim);
+      for (const y of [0.485, 0.535])
+        boxMesh(carData, 0, y, 1.712, 0.38, 0.012, 0.012, silver);
+      for (const side of [-1, 1]) {
+        boxMesh(carData, side * 0.44, 0.45, 1.67, 0.34, 0.16, 0.075, trim);
+        boxMesh(carData, side * 0.44, 0.475, 1.714, 0.27, 0.11, 0.025, [1, 0.94, 0.75]);
+        boxMesh(carData, side * 0.44, 0.49, 1.731, 0.21, 0.035, 0.012, [1, 1, 0.94]);
+        boxMesh(carData, side * 0.72, 0.79, -1.04, 0.14, 0.20, 0.94, paint);
+        boxMesh(carData, side * 0.76, 0.99, 0.55, 0.20, 0.13, 0.16, trim);
+        boxMesh(carData, side * 0.15, 1.432, 0.03, 0.11, 0.012, 0.57, [0.94, 0.96, 1]);
+        boxMesh(carData, side * 0.15, 0.80, -1.59, 0.11, 0.17, 0.025, [0.94, 0.96, 1]);
+        boxMesh(carData, side * 0.61, 0.57, -1.64, 0.29, 0.17, 0.055, [1, 0.06, 0.035]);
+        boxMesh(carData, side * 0.15, 0.842, -0.98, 0.12, 0.012, 0.42, [0.94, 0.96, 1]);
+        boxMesh(carData, side * 0.15, 0.49, -1.64, 0.12, 0.18, 0.025, [0.94, 0.96, 1]);
+        tube([side * 0.43, 0.29, -1.63], [side * 0.43, 0.29, -1.83], 0.075, silver);
+        for (const z of [-1.08, 1.08]) {
+          for (let j = 0; j < 8; j++) {
+            const a = j * Math.PI / 8, b = (j + 1) * Math.PI / 8;
+            const point = (xx: number, t: number, radius: number): V => [xx, 0.37 + radius * Math.sin(t), z + radius * Math.cos(t)];
+            panel(carData, point(side * 0.72, a, 0.45), point(side * 1.03, a, 0.45), point(side * 1.03, b, 0.45), point(side * 0.72, b, 0.45), trim);
+          }
+        }
+      }
       for (let k = 0; k < 4; k++) {
         const out: number[] = [];
         for (let j = 0; j < 20; j++) {
@@ -363,18 +464,23 @@ export function TrackRush({
         wheelData.push(out);
       }
       const carBuffer = gl.createBuffer()!;
+      const valleyBuffer = gl.createBuffer()!;
       const carFrame = new Float32Array(
         carData.length + wheelData.reduce((n, w) => n + w.length, 0),
       );
-      const chunks = new Map<number, { buffer: WebGLBuffer; count: number }>();
+      const chunks = new Map<number, { buffer: WebGLBuffer; count: number }[]>();
       const globalRoad = road,
         globalHeight = height,
         globalDeck = deck;
-      const buildChunk = (index: number) => {
+      const buildChunk = function* (index: number): Generator<void, void, unknown> {
         const offset = index * length;
         const road = (z: number) => globalRoad(z + offset),
           height = (x: number, z: number) => globalHeight(x, z + offset),
           deck = (z: number) => globalDeck(z + offset);
+        const bridgeCenters = route.bridges.length
+          ? structures.bridges.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset) : [];
+        const tunnelCenters = route.tunnels.length
+          ? structures.tunnels.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset) : [];
         let seed = 81 + index * 7919;
         const rand = () => {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -393,7 +499,7 @@ export function TrackRush({
         };
         const ground = (x: number, z: number): V => [x, height(x, z), z];
         for (let z = -20; z < 240; z += 2)
-          for (let x = -80; x < 80; x += 2) {
+          for (let x = -80; x < 80; x += 2) { yield; 
             const k = 0.91 + rand() * 0.13;
             quad(
               ground(x, z),
@@ -446,7 +552,7 @@ export function TrackRush({
           !urban &&
           !fantasy
         )
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -4.6, 4.6, [0.66, 0.58, 0.42]);
             strip(z, -3.9, 3.9, [0.31 + rand() * 0.015, 0.34, 0.36], 0.08);
             for (const x of [-3.65, 3.5]) strip(z, x, x + 0.15, [0.92, 0.89, 0.76], 0.1);
@@ -646,7 +752,7 @@ export function TrackRush({
               block(x + 0.3, z + 0.3, 0.65, 0.65, 0.65, [0.77, 0.43, 0.25], h + 0.45);
             }
           };
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -5.5, 5.5, city ? [0.93, 0.83, 0.68] : [0.82, 0.72, 0.46]);
             strip(z, -3.7, 3.7, city ? [0.4, 0.45, 0.49] : [0.78, 0.6, 0.37], 0.08);
             if (city) {
@@ -660,7 +766,7 @@ export function TrackRush({
               gold: V = [1, 0.81, 0.25],
               purple: V = [0.62, 0.4, 0.91],
               cyan: V = [0.29, 0.89, 0.94];
-            for (let z = -20; z < 239; z++) {
+            for (let z = -20; z < 239; z++) { yield; 
               strip(
                 z,
                 -5,
@@ -688,7 +794,7 @@ export function TrackRush({
               if (z % 6 < 3) strip(z, -0.08, 0.08, white, 0.17);
             }
             for (let z = 10; z < 230; z += 12)
-              for (const side of [-1, 1]) {
+              for (const side of [-1, 1]) { yield; 
                 const x = road(z) + side * (7 + rand() * 3);
                 if (candy) {
                   const h = 3 + rand() * 2;
@@ -808,7 +914,7 @@ export function TrackRush({
           } else if (urban) {
             const stone: V = [0.86, 0.75, 0.57],
               blue: V = [0.22, 0.7, 0.84];
-            for (let z = -20; z < 239; z++) {
+            for (let z = -20; z < 239; z++) { yield; 
               strip(z, -5, 5, alpine ? [0.77, 0.73, 0.63] : stone, 0.11);
               strip(z, -3.5, 3.5, arabian ? [0.78, 0.61, 0.43] : [0.39, 0.44, 0.48], 0.13);
               if (arabian) {
@@ -816,7 +922,7 @@ export function TrackRush({
                   strip(z, -3.5 + j, 0.04 - 3.5 + j, [0.64, 0.49, 0.34], 0.14);
               } else if (z % 8 < 4) strip(z, -0.06, 0.06, white, 0.15);
             }
-            for (let z = 10; z < 230; z += 16) {
+            for (let z = 10; z < 230; z += 16) { yield; 
               const x = road(z);
               if (coastal) {
                 house(x - 13, z, 6, 8, 4 + rand() * 3, colors[Math.floor(rand() * 6)], true);
@@ -911,7 +1017,7 @@ export function TrackRush({
                 slab(16 + rand() * 30, z, 2 + rand() * 3, 0.13, 0.1, [0.72, 0.93, 0.96]);
             }
             if (alpine) {
-              for (let i = 0; i < 18; i++) {
+              for (let i = 0; i < 18; i++) { yield; 
                 const x = (i % 2 ? 1 : -1) * (35 + rand() * 20),
                   z = 20 + i * 13,
                   h = 14 + rand() * 12;
@@ -920,7 +1026,7 @@ export function TrackRush({
               }
             }
             if (arabian) {
-              for (const z of [30, 90, 150]) {
+              for (const z of [30, 90, 150]) { yield; 
                 const x = road(z);
                 for (let j = 0; j < 12; j++) {
                   const a = (j * Math.PI) / 12,
@@ -936,24 +1042,24 @@ export function TrackRush({
               }
             }
             if (future) {
-              for (let z = -20; z < 239; z++) {
+              for (let z = -20; z < 239; z++) { yield; 
                 block(road(z) + 7.5, z, 2, 1, 0.35, [0.74, 0.85, 0.9], 5.5);
                 block(road(z) + 8.3, z, 0.3, 1, 0.15, [0.26, 0.54, 0.71], 5.85);
               }
-              for (const z of [25, 85, 145]) {
+              for (const z of [25, 85, 145]) { yield; 
                 const x = road(z) + 8.5;
                 ellipsoid(x, 6.45, z, 0.85, 0.65, 3.5, white, 12);
                 ellipsoid(x, 6.65, z, 0.72, 0.38, 2.8, blue, 12);
               }
             }
           } else if (city) {
-            for (let z = 0; z < 230; z += 32) {
+            for (let z = 0; z < 230; z += 32) { yield; 
               slab(-65, z, 130, 5, 0.11, [0.4, 0.45, 0.49]);
               for (let j = 0; j < 8; j++)
                 slab(road(z) - 3.5 + j * 0.9, z + 5, 0.48, 1.8, 0.12, white);
             }
             for (let z = 10; z < 225; z += 32)
-              for (const side of [-1, 1]) {
+              for (const side of [-1, 1]) { yield; 
                 const x = road(z) + side * 10 - (side < 0 ? 6 : 0);
                 if (z % 64 === 10 && side === 1) {
                   slab(x - 2, z, 12, 16, 0.04, [0.88, 0.78, 0.6]);
@@ -977,14 +1083,14 @@ export function TrackRush({
                   );
                 }
               }
-            for (let z = 9; z < 225; z += 32) {
+            for (let z = 9; z < 225; z += 32) { yield; 
               const x = road(z) + 8;
               bench(x, z + 3);
               hedge(x + 1, z + 13, 7);
               for (let j = 0; j < 4; j++) flowersAt(x + j * 0.65, z + 12);
             }
             for (let z = 8; z < 225; z += 8)
-              for (const side of [-1, 1]) {
+              for (const side of [-1, 1]) { yield; 
                 if (z % 32 < 7) continue;
                 const x = road(z) + side * 6.5;
                 tree(x, z, 0.75 + rand() * 0.25);
@@ -996,12 +1102,12 @@ export function TrackRush({
               }
           } else {
             slab(15, -20, 13, 260, 0.07, [0.2, 0.71, 0.79]);
-            for (let z = -10; z < 235; z += 3) {
+            for (let z = -10; z < 235; z += 3) { yield; 
               slab(15, z, 0.55, 2, 0.09, [0.65, 0.91, 0.85]);
               slab(27.5, z, 0.5, 2, 0.09, [0.65, 0.91, 0.85]);
               if (z % 9 === 0) slab(17 + rand() * 8, z, 1.7, 0.13, 0.09, [0.69, 0.93, 0.92]);
             }
-            for (let z = 8; z < 230; z += 22) {
+            for (let z = 8; z < 230; z += 22) { yield; 
               for (let j = 0; j < 10; j++) {
                 const x = -42 + j * 3;
                 slab(x, z, 2.4, 17, 0.06, [0.29 + rand() * 0.18, 0.67 + rand() * 0.2, 0.18]);
@@ -1023,7 +1129,7 @@ export function TrackRush({
               flowersAt(x, z - 2);
               if (z % 44 === 8) house(-12, z + 7, 5, 6, 3.8, colors[2], true);
             }
-            for (let z = 12; z < 230; z += 10) {
+            for (let z = 12; z < 230; z += 10) { yield; 
               const x = road(z) - 6.5,
                 h = 4 + rand() * 2;
               branchMesh([x, 0, z], [x + 0.3, h, z], 0.2, 0.1, wood);
@@ -1041,7 +1147,7 @@ export function TrackRush({
               }
               flowersAt(x, z + 2);
             }
-            for (let z = 14; z < 225; z += 22) {
+            for (let z = 14; z < 225; z += 22) { yield; 
               const x = road(z) - 8;
               for (let j = 0; j < 7; j++) {
                 block(x, z + j * 0.65, 0.12, 0.12, 0.7, wood);
@@ -1050,7 +1156,7 @@ export function TrackRush({
               tree(x - 2, z + 3, 0.9);
               for (let j = 0; j < 5; j++) flowersAt(x - 1, z + j * 0.8);
             }
-            for (let z = 20; z < 225; z += 36) {
+            for (let z = 20; z < 225; z += 36) { yield; 
               const x = 21;
               const hull: V = [0.67, 0.36, 0.18];
               ellipsoid(x, 0.16, z, 0.75, 0.24, 2.2, hull, 10);
@@ -1058,7 +1164,7 @@ export function TrackRush({
               branchMesh([x, 0.35, z], [x, 3.3, z], 0.045, 0.035, wood);
               tri([x, 3.2, z], [x, 0.7, z], [x, 0.7, z + 1.7], white);
             }
-            for (const z of [35, 100, 165]) {
+            for (const z of [35, 100, 165]) { yield; 
               block(13, z, 17, 3, 0.35, [0.78, 0.57, 0.32], 0.12);
               for (let j = 0; j < 9; j++)
                 for (const side of [0, 1])
@@ -1066,7 +1172,7 @@ export function TrackRush({
               for (const side of [0, 1]) block(13, z + side * 2.8, 17, 0.12, 0.12, wood, 1.15);
             }
           }
-          for (let i = 0; i < 12; i++) {
+          for (let i = 0; i < 12; i++) { yield; 
             const x = -65 + rand() * 130,
               z = 35 + rand() * 180,
               y = 18 + rand() * 9;
@@ -1081,7 +1187,7 @@ export function TrackRush({
             [0.98, 0.88, 0.83],
             [0.96, 0.48, 0.24],
           ];
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -3.2, 3.2, [0.67, 0.51, 0.39]);
             strip(z, -2.75, 2.75, [0.88, 0.75, 0.62], 0.08);
             if (z % 2 === 0) strip(z, -2.75, 2.75, [0.77, 0.64, 0.52], 0.09);
@@ -1115,7 +1221,7 @@ export function TrackRush({
             }
             ellipsoid(x, h + 0.12 * s, z, s * 0.32, s * 0.22, s * 0.32, [0.96, 0.65, 0.13], 6);
           };
-          for (let i = 0; i < 220; i++) {
+          for (let i = 0; i < 220; i++) { yield; 
             const z = rand() * 230,
               side = rand() < 0.5 ? -1 : 1,
               offset = 3.8 + rand() * 12;
@@ -1128,12 +1234,12 @@ export function TrackRush({
               bloom(x, t, 0.13 + rand() * 0.3, col);
             }
           }
-          for (let i = 0; i < 42; i++) {
+          for (let i = 0; i < 42; i++) { yield; 
             const z = 6 + i * 5.2,
               side = i % 2 ? 1 : -1;
             bloom(road(z) + side * 4.5, z, 0.65 + rand() * 0.65, palette[i % 5]);
           }
-          for (const z of [30, 90, 150]) {
+          for (const z of [30, 90, 150]) { yield; 
             const x = road(z) + 10,
               y = height(x, z) + 0.15;
             ellipsoid(x, y, z, 5, 0.14, 6, [0.22, 0.67, 0.74], 16);
@@ -1164,7 +1270,7 @@ export function TrackRush({
               );
             }
           }
-          for (let i = 0; i < 55; i++) {
+          for (let i = 0; i < 55; i++) { yield; 
             const z = rand() * 230,
               x = road(z) - (14 + rand() * 15),
               y = height(x, z),
@@ -1183,7 +1289,7 @@ export function TrackRush({
               );
           }
         } else if (desert || snow) {
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -3.5, 3.5, desert ? [0.7, 0.46, 0.23] : [0.83, 0.9, 0.95]);
             strip(
               z,
@@ -1199,7 +1305,7 @@ export function TrackRush({
             }
           }
           if (desert) {
-            for (let i = 0; i < 95; i++) {
+            for (let i = 0; i < 95; i++) { yield; 
               const z = rand() * 235,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (7 + rand() * 30),
                 y = height(x, z),
@@ -1213,7 +1319,7 @@ export function TrackRush({
                   [0.63 + j * 0.055, 0.36 + j * 0.045, 0.19 + j * 0.03],
                 );
             }
-            for (const z of [24, 82, 145]) {
+            for (const z of [24, 82, 145]) { yield; 
               const x = road(z),
                 y = height(x, z);
               for (let j = 0; j < 12; j++) {
@@ -1228,7 +1334,7 @@ export function TrackRush({
                 );
               }
             }
-            for (let i = 0; i < 90; i++) {
+            for (let i = 0; i < 90; i++) { yield; 
               const z = rand() * 230,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (4.6 + rand() * 10),
                 y = height(x, z),
@@ -1252,7 +1358,7 @@ export function TrackRush({
               }
             }
           } else {
-            for (let i = 0; i < 100; i++) {
+            for (let i = 0; i < 100; i++) { yield; 
               const z = rand() * 240,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (15 + rand() * 48),
                 y = height(x, z),
@@ -1266,7 +1372,7 @@ export function TrackRush({
                 [0.94, 0.97, 1],
               );
             }
-            for (let i = 0; i < 150; i++) {
+            for (let i = 0; i < 150; i++) { yield; 
               const z = rand() * 235,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (5 + rand() * 15),
                 y = height(x, z),
@@ -1285,7 +1391,7 @@ export function TrackRush({
                 );
               }
             }
-            for (let z = 0; z < 220; z += 3) {
+            for (let z = 0; z < 220; z += 3) { yield; 
               const side = 1,
                 x = road(z) + side * 3.3,
                 y = height(road(z), z);
@@ -1300,7 +1406,7 @@ export function TrackRush({
             }
           }
         } else if (island) {
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             const bridge = (z >= 32 && z < 48) || (z >= 105 && z < 122);
             strip(z, -3.1, 3.1, bridge ? [0.55, 0.34, 0.17] : [0.91, 0.78, 0.51], 0.06);
             strip(z, -2.65, 2.65, bridge ? [0.72, 0.49, 0.27] : [0.48, 0.51, 0.49], 0.1);
@@ -1321,7 +1427,7 @@ export function TrackRush({
               }
             } else if (z % 8 < 3) strip(z, -0.06, 0.06, [0.97, 0.91, 0.68], 0.12);
           }
-          for (let z = -20; z < 240; z += 2) {
+          for (let z = -20; z < 240; z += 2) { yield; 
             const a = road(z) + 7,
               b = road(z + 2) + 7;
             quad(
@@ -1339,7 +1445,7 @@ export function TrackRush({
               [0.67, 0.91, 0.86],
             );
           }
-          for (let i = 0; i < 125; i++) {
+          for (let i = 0; i < 125; i++) { yield; 
             const z = rand() * 235,
               x = road(z) - (5 + rand() * 22),
               y = height(x, z),
@@ -1376,23 +1482,22 @@ export function TrackRush({
               );
             }
           }
-          for (let i = 0; i < 80; i++) {
+          for (let i = 0; i < 80; i++) { yield; 
             const z = rand() * 230,
               x = road(z) - 4 - rand() * 12,
               y = height(x, z),
               s = 0.2 + rand() * 0.6;
             ellipsoid(x, y + s * 0.4, z, s, s * 0.55, s * 0.8, [0.36, 0.46, 0.29], 7);
           }
-          for (let i = 0; i < 8; i++) {
+          for (let i = 0; i < 8; i++) { yield; 
             const z = 40 + i * 27,
               x = road(z) + 35 + rand() * 25;
             ellipsoid(x, -1, z, 8 + rand() * 5, 3 + rand() * 2, 9, [0.77, 0.67, 0.42], 10);
             ellipsoid(x, 1, z, 6, 2, 7, [0.36, 0.61, 0.3], 10);
           }
         } else if (forest) {
-          const creek = (z: number) =>
-            Math.abs(z - 23) < 3 || Math.abs(z - 85) < 3 || Math.abs(z - 145) < 3;
-          for (let z = -20; z < 239; z++) {
+          const creek = (z: number) => bridgeCenters.some(center => Math.abs(z - center) < 3);
+          for (let z = -20; z < 239; z++) { yield; 
             if (creek(z)) {
               strip(z, -2.5, 2.5, [0.49, 0.3, 0.15], 0.18);
               strip(z, -2.45, 2.45, [0.65, 0.43, 0.24], 0.2);
@@ -1403,7 +1508,7 @@ export function TrackRush({
               strip(z, -2.15, 2.15, [0.62 + rand() * 0.05, 0.46, 0.29], 0.08);
             }
           }
-          for (const z of [23, 85, 145]) {
+          for (const z of bridgeCenters) { yield; 
             for (let x = -28; x < 28; x += 2) {
               const y = height(road(z), z) - 0.04;
               quad(
@@ -1431,7 +1536,7 @@ export function TrackRush({
               }
             }
           }
-          for (let i = 0; i < 420; i++) {
+          for (let i = 0; i < 420; i++) { yield; 
             const z = rand() * 235;
             if (creek(z)) continue;
             const x = road(z) + (rand() < 0.5 ? -1 : 1) * (4.1 + rand() * 30),
@@ -1448,7 +1553,7 @@ export function TrackRush({
               ]);
             }
           }
-          for (let i = 0; i < 230; i++) {
+          for (let i = 0; i < 230; i++) { yield; 
             const z = rand() * 230;
             if (creek(z)) continue;
             const x = road(z) + (rand() < 0.5 ? -1 : 1) * (3 + rand() * 8),
@@ -1468,7 +1573,7 @@ export function TrackRush({
               }
           }
         } else {
-          for (let i = 0; i < 185; i++) {
+          for (let i = 0; i < 185; i++) { yield; 
             const z = rand() * 235,
               x = road(z) + (rand() < 0.5 ? -1 : 1) * (8 + rand() * 48),
               y = height(x, z),
@@ -1507,14 +1612,14 @@ export function TrackRush({
               }
             }
           }
-          for (let i = 0; i < 105; i++) {
+          for (let i = 0; i < 105; i++) { yield; 
             const z = rand() * 220,
               x = road(z) + (rand() < 0.5 ? -1 : 1) * (6 + rand() * 18),
               y = height(x, z);
             const s = 0.25 + rand() * 0.45;
             ellipsoid(x, y + s * 0.5, z, s * 1.4, s, s, [0.25, 0.48 + rand() * 0.12, 0.18], 7);
           }
-          for (let i = 0; i < 220; i++) {
+          for (let i = 0; i < 220; i++) { yield; 
             const z0 = rand() * 225,
               side = rand() < 0.5 ? -1 : 1,
               offset = 5.4 + rand() * 12;
@@ -1573,12 +1678,38 @@ export function TrackRush({
               }
             }
           }
-          for (let i = 0; i < 14; i++) {
-            const x = -130 + i * 20,
-              z = 185 + rand() * 35;
-            ellipsoid(x, 4, z, 25, 15 + rand() * 20, 24, [0.35, 0.54, 0.48]);
+          // Keep the distant hills outside the road corridor, including bends.
+          for (let i = 0; i < 14; i++) { yield; 
+            const z = -15 + i * 18 + rand() * 8,
+              side = i % 2 === 0 ? -1 : 1,
+              x = road(z) + side * (60 + rand() * 18);
+            const peak = 15 + rand() * 20;
+            if (world === 'valley') {
+              // Uneven ridgelines vary with each section of the route.
+              const phase = rand() * Math.PI * 2;
+              const rings: V[][] = [];
+              for (let r = 0; r <= 3; r++) {
+                const ring: V[] = [];
+                for (let k = 0; k < 9; k++) {
+                  const a = k * Math.PI * 2 / 9;
+                  const scale = (1 - r / 3) * (0.85 + 0.15 * Math.sin(a * 3 + phase));
+                  ring.push([
+                    x + Math.cos(a) * 25 * scale + r * Math.sin(phase) * 1.3,
+                    2 + peak * (r / 3) * (0.88 + 0.12 * Math.cos(a * 2 + phase)),
+                    z + Math.sin(a) * 24 * scale,
+                  ]);
+                }
+                rings.push(ring);
+              }
+              for (let r = 0; r < 3; r++)
+                for (let k = 0; k < 9; k++) {
+                  const next = (k + 1) % 9;
+                  quad(rings[r][k], rings[r][next], rings[r+1][next], rings[r+1][k],
+                    [0.32 + r * 0.025, 0.51 + r * 0.025, 0.39 + r * 0.025]);
+                }
+            } else ellipsoid(x, 4, z, 25, peak, 24, [0.35, 0.54, 0.48]);
           }
-          for (let i = 0; i < 13; i++) {
+          for (let i = 0; i < 13; i++) { yield; 
             const x = -100 + rand() * 200,
               z = 45 + rand() * 170,
               y = 26 + rand() * 15;
@@ -1602,7 +1733,7 @@ export function TrackRush({
                   : stone;
         const edge = route.width;
         const point = (z: number, x: number, y: number): V => [road(z) + x, deck(z) + y, z];
-        for (const center of route.bridges) {
+        for (const center of bridgeCenters) { yield; 
           const from = center - route.span,
             to = center + route.span;
           for (let z = from; z < to; z++) {
@@ -1652,7 +1783,7 @@ export function TrackRush({
             }
           }
         }
-        for (const center of route.tunnels) {
+        for (const center of tunnelCenters) { yield; 
           const radius = edge + 0.55,
             roof = 5.5,
             from = center - route.span,
@@ -1692,7 +1823,7 @@ export function TrackRush({
                 );
           }
         }
-        for (let z = 0; z < length; z += 20) {
+        for (let z = 0; z < length; z += 20) { yield; 
           for (const side of [-1, 1]) {
             const x = road(z) + side * (route.width + 0.8),
               y = height(x, z);
@@ -1701,9 +1832,9 @@ export function TrackRush({
             ellipsoid(x - side * 0.8, y + 4.95, z, 0.32, 0.13, 0.22, [1, 1, 0.83], 8);
           }
         }
-        for (let z = 0; z < length; z++) {
+        for (let z = 0; z < length; z++) { yield; 
           const absolute = offset + z;
-          if (absolute % RUSH_CONFIG.lapLength === 4 || absolute % RUSH_CONFIG.lapLength === 5) {
+          if (absolute % lapLength === 4 || absolute % lapLength === 5) {
             for (let j = 0; j < 12; j++)
               strip(
                 z,
@@ -1714,8 +1845,8 @@ export function TrackRush({
               );
           }
         }
-        for (let z = 0; z < length; z++) {
-          if ((offset + z) % RUSH_CONFIG.lapLength !== 4) continue;
+        for (let z = 0; z < length; z++) { yield; 
+          if ((offset + z) % lapLength !== 4) continue;
           for (const side of [-1, 1]) {
             const x = road(z) + side * (route.width + 0.35),
               y = deck(z);
@@ -1731,13 +1862,101 @@ export function TrackRush({
                 );
           }
         }
-        const buffer = gl.createBuffer()!;
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-        chunks.set(index, { buffer, count: data.length / 9 });
+        const batches: { buffer: WebGLBuffer; count: number }[] = [];
+        // Keep each upload small and aligned to complete triangles.
+        const batchSize = 9 * 3 * 8192;
+        let complete = false;
+        try {
+        for (let start = 0; start < data.length; start += batchSize) {
+          const end = Math.min(data.length, start + batchSize);
+          const buffer = gl.createBuffer()!;
+          const vertices = new Float32Array(end - start);
+          for (let i = start; i < end; i++) vertices[i - start] = data[i];
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+          batches.push({ buffer, count: vertices.length / 9 });
+          yield;
+        }
+        chunks.set(index, batches);
+        complete = true;
         data.length = 0;
+        } finally {
+          if (!complete) for (const batch of batches) gl.deleteBuffer(batch.buffer);
+        }
       };
-      buildChunk(0);
+      const view = gl.getUniformLocation(program, 'view'),
+        eye = gl.getUniformLocation(program, 'eye'),
+        aspect = gl.getUniformLocation(program, 'aspect');
+      if (carPreviewColor) {
+        canvas.width = 480;
+        canvas.height = 250;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0.70, 0.83, 0.88, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.useProgram(program);
+        const eyePosition: V = [2.7, 1.95, 3.2];
+        const target: V = [0, 0.65, 0];
+        const back = unit(sub(eyePosition, target));
+        const right = unit(cross([0, 1, 0], back));
+        const up = cross(back, right);
+        gl.uniformMatrix4fv(view, false, new Float32Array([
+          right[0], up[0], back[0], 0,
+          right[1], up[1], back[1], 0,
+          right[2], up[2], back[2], 0,
+          -dot(right, eyePosition), -dot(up, eyePosition), -dot(back, eyePosition), 1,
+        ]));
+        gl.uniform3fv(eye, eyePosition);
+        gl.uniform1f(aspect, canvas.width / canvas.height);
+        gl.uniform1f(gl.getUniformLocation(program, 'zoom'), 2.65);
+        gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), unit([0.65, 1, 0.45]));
+        gl.uniform1f(gl.getUniformLocation(program, 'daylight'), 1);
+        gl.uniform1f(gl.getUniformLocation(program, 'weather'), 0);
+        gl.uniform1f(gl.getUniformLocation(program, 'clock'), 0);
+        gl.uniform3fv(gl.getUniformLocation(program, 'horizon'), [0.70, 0.83, 0.88]);
+        const shadow: number[] = [];
+        const shadowPoint = (angle: number): V => [
+          1.13 * Math.cos(angle), -0.025, 1.88 * Math.sin(angle),
+        ];
+        for (let i = 0; i < 40; i++) {
+          face(shadow, [0, -0.025, 0], shadowPoint((i + 1) * Math.PI / 20),
+            shadowPoint(i * Math.PI / 20), [0.58, 0.71, 0.76]);
+        }
+        const mesh = new Float32Array([...shadow, ...carData, ...wheelData.flatMap((wheel, i) => {
+          const positioned = wheel.slice();
+          for (let j = 0; j < positioned.length; j += 9) {
+            positioned[j] += (i % 2 ? 1 : -1) * 0.85;
+            positioned[j + 1] += 0.37;
+            positioned[j + 2] += i < 2 ? -1.08 : 1.08;
+          }
+          return positioned;
+        })]);
+        gl.bindBuffer(gl.ARRAY_BUFFER, carBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+        for (const [i, name] of ['p', 'n', 'c'].entries()) {
+          const loc = gl.getAttribLocation(program, name);
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 9);
+        dispose = () => {
+          gl.deleteBuffer(carBuffer);
+          gl.deleteBuffer(valleyBuffer);
+          gl.deleteBuffer(skyBuffer);
+          gl.deleteProgram(skyProgram);
+          gl.deleteShader(skyVS);
+          gl.deleteShader(skyFS);
+          gl.deleteProgram(program);
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
+        };
+        return;
+      }
+      const finishChunk = (job: Generator<void, void, unknown>) => {
+        while (!job.next().done) { /* initial or emergency load */ }
+      };
+      finishChunk(buildChunk(0));
+      let pendingChunk: { index: number; job: Generator<void, void, unknown> } | null = null;
       gl.enable(gl.DEPTH_TEST);
       gl.clearColor(
         space ? 0.07 : ocean ? 0.12 : forest ? 0.62 : 0.47,
@@ -1745,9 +1964,6 @@ export function TrackRush({
         space ? 0.23 : ocean ? 0.72 : forest ? 0.72 : 0.91,
         1,
       );
-      const view = gl.getUniformLocation(program, 'view'),
-        eye = gl.getUniformLocation(program, 'eye'),
-        aspect = gl.getUniformLocation(program, 'aspect');
       let frame = 0,
         start = 0,
         last = 0,
@@ -1756,22 +1972,24 @@ export function TrackRush({
         elapsed = 0,
         peak = 0,
         lastHud = -1,
-        ready = 0;
+        ready = preview ? 0 : 3;
+      const challenges = !preview
+        ? createWorldChallenges(world, lapLength, RUSH_CONFIG.laps)
+        : null;
+      let valleyMesh: number[] = [];
+      let valleyMeshAt = -Infinity;
       // Advance the race simulation before rendering each frame.
       function updateRace(now: number, dt: number) {
-        if (throttle.current && !paused.current && !started.current && ready === 0) {
-          ready = 3;
-        }
-
         if (ready > 0 && !paused.current) {
           ready = Math.max(0, ready - dt);
           if (ready === 0) started.current = true;
         }
 
-        const raceDistance = RUSH_CONFIG.lapLength * RUSH_CONFIG.laps;
+        const raceDistance = lapLength * RUSH_CONFIG.laps;
         const active =
           started.current &&
           !paused.current &&
+          !challenges?.failure &&
           elapsed < durationSeconds &&
           distance < raceDistance;
         const step = active ? Math.min(dt, durationSeconds - elapsed) : 0;
@@ -1787,9 +2005,13 @@ export function TrackRush({
           }
           distance += velocity * step;
           peak = Math.max(peak, velocity);
+          if (challenges) {
+            advanceValleyChallenges(challenges, distance, velocity, elapsed, step);
+            if (challenges.failure) lastHud = -1;
+          }
         }
 
-        const done = elapsed >= durationSeconds || distance >= raceDistance;
+        const done = elapsed >= durationSeconds || distance >= raceDistance || Boolean(challenges?.failure);
         if (done) {
           velocity = 0;
           throttle.current = false;
@@ -1799,11 +2021,7 @@ export function TrackRush({
           lastHud = now;
           setCountdown(ready > 0 ? Math.ceil(ready) : null);
           speedAudio.current = velocity;
-          setPrecip(
-            space || ocean || desert
-              ? 0
-              : Math.max(0, Math.sin(((now - start) / 1000 - 25) / 17)) * 0.8,
-          );
+          if (challenges) setChallengeHud(valleyNotice(challenges, distance, elapsed));
           setHud({
             time: Math.max(0, durationSeconds - elapsed),
             distance,
@@ -1825,21 +2043,41 @@ export function TrackRush({
 
         // Camera and visible terrain chunks.
         const z = preview
-          ? Math.max(4, (route.bridges[0] ?? route.tunnels[0] ?? 25) - route.span - 8)
+          ? Math.max(4, ((world === 'valley' ? VALLEY_BRIDGES[0] : route.bridges[0]) ?? route.tunnels[0] ?? 25) - route.span - 8)
           : 4 + distance;
         if (!preview) {
           const index = Math.floor(z / length);
-          if (!chunks.has(index)) buildChunk(index);
-          if (z % length > length - 155 && !chunks.has(index + 1)) buildChunk(index + 1);
+          // Generate the next section in small slices so input and rendering stay responsive.
+          if (!chunks.has(index)) {
+            if (pendingChunk?.index === index) finishChunk(pendingChunk.job);
+            else finishChunk(buildChunk(index));
+            pendingChunk = null;
+          }
+          if (!chunks.has(index + 1) && !pendingChunk)
+            pendingChunk = { index: index + 1, job: buildChunk(index + 1) };
+          if (pendingChunk) {
+            const deadline = performance.now() + 3;
+            do {
+              if (pendingChunk.job.next().done) {
+                pendingChunk = null;
+                break;
+              }
+            } while (performance.now() < deadline);
+          }
           for (const [k, v] of chunks)
             if (k < index - 1) {
-              gl.deleteBuffer(v.buffer);
+              for (const batch of v) gl.deleteBuffer(batch.buffer);
               chunks.delete(k);
             }
         }
         const cz = z + (preview ? 0 : 5.8);
-        const e: V = [road(z), deck(z) + (preview ? (city || nile ? 2.65 : 3.3) : 4.2), z];
-        const target: V = [road(z + 15), deck(z + 15) + (preview ? 1 : 0.55), z + 15];
+        const heading = unit([road(cz + 0.5) - road(cz - 0.5), 0, 1]);
+        const e: V = preview
+          ? [road(z), deck(z) + (city || nile ? 2.65 : 3.3), z]
+          : [road(cz) - heading[0] * 5.8, deck(cz) + 4.2, cz - heading[2] * 5.8];
+        const target: V = preview
+          ? [road(z + 15), deck(z + 15) + 1, z + 15]
+          : [road(cz) + heading[0] * 9.2, deck(cz + 9.2) + 0.55, cz + heading[2] * 9.2];
         const back = unit(sub(e, target)),
           right = unit(cross([0, 1, 0], back)),
           up = cross(back, right);
@@ -1934,7 +2172,8 @@ export function TrackRush({
           gl.getUniformLocation(program, 'zoom'),
           1.65 - (0.16 * velocity) / RUSH_CONFIG.maxSpeed,
         );
-        for (const chunk of chunks.values()) {
+        gl.uniform1f(gl.getUniformLocation(program, 'wind'), 1);
+        for (const batches of chunks.values()) for (const chunk of batches) {
           gl.bindBuffer(gl.ARRAY_BUFFER, chunk.buffer);
           for (const [i, name] of ['p', 'n', 'c'].entries()) {
             const loc = gl.getAttribLocation(program, name);
@@ -1942,6 +2181,31 @@ export function TrackRush({
             gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
           }
           gl.drawArrays(gl.TRIANGLES, 0, chunk.count);
+        }
+        gl.uniform1f(gl.getUniformLocation(program, 'wind'), 0);
+        const drawTransient = (vertices: number[], buffer = carBuffer, upload = true) => {
+          if (!vertices.length) return;
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          if (upload) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+          for (const [i, name] of ['p', 'n', 'c'].entries()) {
+            const loc = gl.getAttribLocation(program, name);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
+          }
+          gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 9);
+        };
+        if (challenges) {
+          // Wildlife animation is sampled at 20 Hz while the camera remains smooth.
+          if (elapsed - valleyMeshAt >= 0.05 || valleyMeshAt === -Infinity) {
+            valleyMesh = buildValleyScenery(challenges, distance, elapsed, road, deck, height, world);
+            valleyMeshAt = elapsed;
+            gl.bindBuffer(gl.ARRAY_BUFFER, valleyBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(valleyMesh), gl.DYNAMIC_DRAW);
+          }
+          drawTransient(valleyMesh, valleyBuffer, false);
+        }
+        if (!preview && weather > .15) {
+          drawTransient(weatherMesh(cz, seconds, weather, snow, road, deck));
         }
         if (!preview) {
           const forward = unit([
@@ -1954,7 +2218,8 @@ export function TrackRush({
             base: V = [road(cz), deck(cz) + 0.12, cz];
           let at = 0;
           const emit = (data: number[], wheel = -1) => {
-            const angle = distance / 0.37,
+            const vehicleScale = 0.59;
+            const angle = distance / (0.37 * vehicleScale),
               cs = Math.cos(angle),
               sn = Math.sin(angle);
             for (let i = 0; i < data.length; i += 9) {
@@ -1965,12 +2230,12 @@ export function TrackRush({
                   nn = ny * cs - nz * sn;
                 nz = ny * sn + nz * cs;
                 ny = nn;
-                x += (wheel % 2 ? 1 : -1) * 0.91;
+                x += (wheel % 2 ? 1 : -1) * 0.85;
                 y = yy + 0.37;
-                z = zz + (wheel < 2 ? -1.23 : 1.23);
+                z = zz + (wheel < 2 ? -1.08 : 1.08);
               }
               for (let k = 0; k < 3; k++)
-                carFrame[at++] = base[k] + side[k] * x + vertical[k] * y + forward[k] * z;
+                carFrame[at++] = base[k] + vehicleScale * (side[k] * x + vertical[k] * y + forward[k] * z);
               for (let k = 0; k < 3; k++)
                 carFrame[at++] = side[k] * nx + vertical[k] * ny + forward[k] * nz;
               carFrame[at++] = data[i + 6];
@@ -1993,9 +2258,12 @@ export function TrackRush({
       };
       dispose = () => {
         cancelAnimationFrame(frame);
-        for (const chunk of chunks.values()) gl.deleteBuffer(chunk.buffer);
+        pendingChunk?.job.return();
+        pendingChunk = null;
+        for (const batches of chunks.values()) for (const chunk of batches) gl.deleteBuffer(chunk.buffer);
         chunks.clear();
         gl.deleteBuffer(carBuffer);
+        gl.deleteBuffer(valleyBuffer);
         gl.deleteBuffer(skyBuffer);
         gl.deleteProgram(skyProgram);
         gl.deleteShader(skyVS);
@@ -2039,14 +2307,44 @@ export function TrackRush({
       cancelled = true;
       dispose();
     };
-  }, [world, preview, round, durationSeconds]);
+  }, [world, preview, round, durationSeconds, carPreviewColor, lapLength]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!preview && e.key === 'Escape') onExit();
+    if (preview) return;
+    const gameUrl = window.location.href;
+    const guard = () => {
+      if (!window.history.state?.trackRushGuard || window.location.href !== gameUrl) {
+        window.history.pushState({ ...window.history.state, trackRushGuard: true }, '', gameUrl);
+      }
     };
+    const confirm = () => {
+      paused.current = true;
+      throttle.current = false;
+      brake.current = false;
+      setPressed(false);
+      setBraking(false);
+      setPaused(true);
+      setConfirmExit(true);
+    };
+    const onBack = () => {
+      // Hash navigation can also emit popstate, including when exiting the game.
+      if (window.location.href !== gameUrl) return;
+      guard();
+      confirm();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        confirm();
+      }
+    };
+    guard();
+    window.addEventListener('popstate', onBack);
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [onExit, preview]);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener('keydown', key);
+    };
+  }, [preview]);
   useEffect(() => {
     try {
       setBest(Number(localStorage.getItem('rush-best-' + world) || 0));
@@ -2061,6 +2359,19 @@ export function TrackRush({
       setBest(value);
     } catch {}
   }, [hud.done, hud.distance, world, preview]);
+  useEffect(() => {
+    if (preview) return;
+    const lap = Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / lapLength));
+    if (lap > lastCelebratedLap.current) {
+      lastCelebratedLap.current = lap;
+      setCelebration({ lap, finished: lap === RUSH_CONFIG.laps });
+    }
+  }, [hud.distance, preview]);
+  useEffect(() => {
+    if (!celebration) return;
+    const timer = window.setTimeout(() => setCelebration(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [celebration]);
   const { unlockAudio, resetAudio } = useTrackAudio({
     preview,
     soundRef,
@@ -2070,6 +2381,9 @@ export function TrackRush({
     paused,
     countdown,
     hud,
+    challenge: challengeHud,
+    lapLength,
+    valley: world === 'valley',
   });
 
   if (preview && snapshot)
@@ -2090,6 +2404,9 @@ export function TrackRush({
   };
   const restart = () => {
     resetAudio();
+    lastCelebratedLap.current = 0;
+    setCelebration(null);
+    setChallengeHud(null);
     speedAudio.current = 0;
     setCountdown(null);
     brake.current = false;
@@ -2139,43 +2456,21 @@ export function TrackRush({
                 background: '#78bfe8',
               }
         }
-        onDoubleClick={preview ? undefined : onExit}
+        onDoubleClick={preview ? undefined : () => {
+          paused.current = true;
+          throttle.current = false;
+          brake.current = false;
+          setPressed(false);
+          setBraking(false);
+          setPaused(true);
+          setConfirmExit(true);
+        }}
       />
-      {!preview && precip > 0.15 && (
-        <div
-          aria-hidden
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1001,
-            pointerEvents: 'none',
-            opacity: precip * 0.55,
-            overflow: 'hidden',
-          }}
-        >
-          <style>
-            {
-              '@keyframes rushRain{from{transform:translateY(-20vh)}to{transform:translateY(120vh)}}'
-            }
-          </style>
-          {Array.from({ length: 28 }, (_, i) => (
-            <span
-              key={i}
-              style={{
-                position: 'absolute',
-                left: ((i * 37) % 100) + '%',
-                top: '-15vh',
-                width: snow ? 4 : 1,
-                height: snow ? 4 : 22,
-                borderRadius: 4,
-                background: '#e4f4ff',
-                animation:
-                  'rushRain ' + (snow ? 3 + (i % 4) : 0.65 + (i % 4) * 0.13) + 's linear infinite',
-                animationDelay: -(i * 0.37) + 's',
-              }}
-            />
-          ))}
-        </div>
+      {!preview && celebration && !isPaused && (
+        <LapCelebration lap={celebration.lap} finished={celebration.finished} ar={ar} />
+      )}
+      {!preview && !isPaused && !hud.done && challengeHud && (
+        <ValleyChallengeBanner notice={challengeHud} ar={ar} world={world} />
       )}
       {!preview && (
         <div
@@ -2251,7 +2546,7 @@ export function TrackRush({
             [t('SPEED'), Math.round(hud.speed * 3.6) + ' ' + km],
             [
               t('LAP'),
-              Math.min(RUSH_CONFIG.laps, 1 + Math.floor(hud.distance / RUSH_CONFIG.lapLength)) +
+              Math.min(RUSH_CONFIG.laps, 1 + Math.floor(hud.distance / lapLength)) +
                 '/' +
                 RUSH_CONFIG.laps,
             ],
@@ -2340,6 +2635,7 @@ export function TrackRush({
               throttle.current = false;
               setPressed(false);
               setPaused(paused.current);
+              setConfirmExit(false);
             }}
           >
             <svg
@@ -2388,7 +2684,7 @@ export function TrackRush({
                   style={{
                     height: '100%',
                     width:
-                      Math.max(0, Math.min(100, (hud.distance / RUSH_CONFIG.lapLength - i) * 100)) +
+                      Math.max(0, Math.min(100, (hud.distance / lapLength - i) * 100)) +
                       '%',
                     background: '#ffffffdd',
                   }}
@@ -2417,33 +2713,32 @@ export function TrackRush({
         </div>
       )}
       {!preview && (isPaused || hud.done) && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1003,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#0004',
-          }}
-        >
-          <div style={{ ...glass, padding: 24, textAlign: 'center', minWidth: 220 }}>
+        <GameDialog panelStyle={glass} dir={ar ? 'rtl' : 'ltr'}
+          label={hud.done ? (ar ? 'نتيجة اللعب' : 'Game result') : (ar ? 'اللعبة متوقفة' : 'Game paused')}>
             <h2>
               {hud.done
-                ? hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
+                ? challengeHud?.failure
+                  ? (ar ? 'انتهت المحاولة' : 'Attempt ended')
+                  : hud.distance >= lapLength * RUSH_CONFIG.laps
                   ? t('🏆 Race complete!')
                   : t('Time is up')
-                : t('Paused')}
+                : confirmExit ? (ar ? 'تخرج من اللعبة؟' : 'Exit the game?') : t('Paused')}
             </h2>
             {hud.done && (
               <p>
                 {t('Best distance')}: {best} {meter}
               </p>
             )}
+            {hud.done && challengeHud?.failure && (
+              <p>{ar ? 'قف قبل خط التوقف وانتظر لحد ما الطريق يفتح.' : 'Stop before the line and wait for the road to clear.'}</p>
+            )}
+            {hud.done && challengeHud && (
+              <p>{ar ? 'نقاط القيادة الآمنة' : 'Safe driving points'}: {challengeHud.points}</p>
+            )}
             {hud.done && (
               <p>
                 {Math.round(hud.distance)} {meter} · {Math.round(hud.peak * 3.6)} {km} {t('max')} ·{' '}
-                {Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / RUSH_CONFIG.lapLength))}/
+                {Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / lapLength))}/
                 {RUSH_CONFIG.laps} {t('laps')}
               </p>
             )}
@@ -2455,16 +2750,16 @@ export function TrackRush({
                   : () => {
                       paused.current = false;
                       setPaused(false);
+                      setConfirmExit(false);
                     }
               }
             >
-              {hud.done ? t('Play again') : t('Resume')}
+              {hud.done ? t('Play again') : confirmExit ? (ar ? 'كمل اللعب' : 'Keep playing') : t('Resume')}
             </button>
             <button style={{ ...glass, padding: 12, margin: 5 }} onClick={onExit}>
               {t('Exit')}
             </button>
-          </div>
-        </div>
+        </GameDialog>
       )}
       {!preview && (
         <button

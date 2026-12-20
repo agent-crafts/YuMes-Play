@@ -1,6 +1,7 @@
 import { ArrowUpRight, Bookmark } from 'lucide-react';
 import type { Game } from '../core/catalog';
 import type { Copy } from '../core/i18n';
+import { TrackRushCardArt } from '../games/track-rush/TrackRushCardArt';
 import { GameArt } from './GameArt';
 
 interface GameCardProps {
@@ -18,18 +19,20 @@ export function GameCard({ game, t, saved, onSave, onOpen, ar = false }: GameCar
 
   return (
     <article className="game-card">
-      <button className="game-card-main" onClick={onOpen} aria-label={title + ' — ' + t.preview}>
-        <GameArt category={game.category} />
+      <button className="game-card-main" onClick={onOpen} aria-label={title + ' — ' + (game.available ? t.playNow : t.preview)}>
+        {game.id === 'neon-rush' ? <div className="game-art"><TrackRushCardArt /></div> : <GameArt category={game.category} />}
         <div className="game-card-content">
           <div className="game-card-name">
             <h3>{title}</h3>
             <ArrowUpRight size={17} />
           </div>
-          <span>{t[game.category]}</span>
-          <span className="game-status">
-            <i />
-            {t.comingSoon}
-          </span>
+          <div className="game-card-meta">
+            <span>{t[game.category]}</span>
+            <span className="game-status">
+              <i />
+              {game.available ? t.playNow : t.comingSoon}
+            </span>
+          </div>
         </div>
       </button>
       <button

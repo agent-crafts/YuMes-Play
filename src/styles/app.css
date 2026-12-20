@@ -9,16 +9,17 @@
 }
 .topbar {
   height: calc(68px + env(safe-area-inset-top));
-  padding: 0 16px;
-  padding-top: env(safe-area-inset-top);
+  padding-inline: 16px;
+  padding-block-start: env(safe-area-inset-top);
+  padding-block-end: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 10;
 }
 .brand-button {
@@ -27,7 +28,7 @@
   align-items: center;
   min-height: 44px;
   text-align: start;
-  direction: ltr;
+  min-inline-size: 0;
 }
 .brand {
   display: inline-flex;
@@ -57,6 +58,8 @@
 .top-actions {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
   gap: 7px;
 }
 .icon-button,
@@ -81,10 +84,12 @@
 }
 .language-button {
   font-size: 12px;
-  padding: 0 8px;
+  padding-inline: 8px;
+  padding-block: 0;
+  white-space: nowrap;
 }
 .avatar {
-  display: none;
+  display: inline-flex;
 }
 .offline-pill {
   color: var(--muted);
@@ -117,6 +122,9 @@
   background-size: cover;
   background-position: 68% 39%;
   filter: var(--hero-filter);
+}
+[dir='rtl'] .hero-visual {
+  transform: scaleX(-1);
 }
 .hero:after {
   content: '';
@@ -303,27 +311,48 @@
   outline-offset: -3px;
 }
 .game-card-content {
-  padding: 12px 11px 13px;
+  direction: inherit;
+  text-align: start;
+  justify-items: start;
+  padding: 8px 10px 9px;
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  line-height: 1.3;
 }
 .game-card-name {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  direction: ltr;
+  width: 100%;
+  direction: inherit;
 }
 .game-card-name h3 {
+  margin: 0;
+  line-height: 1.3;
   font-size: 15px;
   font-weight: 850;
   letter-spacing: -0.25px;
+}
+[dir='rtl'] .game-card-name h3 {
+  letter-spacing: normal;
+}
+[dir='rtl'] .game-card-name svg {
+  transform: scaleX(-1);
 }
 .game-card-name svg {
   color: var(--muted);
   flex-shrink: 0;
 }
-.game-card-content > span {
+.game-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.game-card-meta > span {
   color: var(--muted);
   font-size: 12px;
 }
@@ -336,6 +365,10 @@
   font-weight: 700;
   font-size: 11px;
   margin-top: 6px;
+}
+.game-card-content .game-status {
+  margin-top: 0;
+  line-height: 1.3;
 }
 .game-status i {
   width: 6px;
@@ -889,7 +922,7 @@
     height: 150px;
   }
   .game-card-content {
-    padding: 15px;
+    padding: 9px 12px 10px;
   }
   .game-card-name h3 {
     font-size: 18px;
@@ -906,9 +939,6 @@
   }
   [dir='rtl'] .hero:after {
     background: linear-gradient(270deg, #13231ded 4%, #13231dba 32%, #13231d10 72%, transparent);
-  }
-  [dir='rtl'] .hero-visual {
-    transform: scaleX(-1);
   }
   .hero-copy {
     max-width: 56%;
@@ -1001,6 +1031,11 @@
   }
   .desktop-page {
     display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
     font-size: 18px;
     font-weight: 800;
   }
@@ -1103,6 +1138,8 @@
   height: 36px;
 }
 .brand-wordmark {
+  direction: inherit;
+  unicode-bidi: isolate;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1331,5 +1368,73 @@
   }
   .brand small {
     font-size: 10px;
+  }
+}
+
+/* Mirror the brand and header in RTL while preserving Latin text readability. */
+[dir='rtl'] .topbar .desktop-page {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
+.top-actions > button,
+.top-actions > .offline-pill {
+  flex-shrink: 0;
+}
+
+/* Keep Arabic hero typography readable without Latin letter compression. */
+[dir='rtl'] .hero h1 {
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+[dir='rtl'] .hero-copy {
+  text-align: start;
+}
+
+.joyride-card-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Header settings: icon only, with an accessible touch target. */
+.top-actions .avatar,
+.top-actions .avatar:hover,
+.top-actions .avatar:active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.top-actions .avatar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Compact page introductions, independent of the home hero. */
+.page-section {
+  gap: 12px;
+}
+.page-section > h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -0.5px;
+}
+[dir='rtl'] .page-section > h1 {
+  letter-spacing: normal;
+}
+.page-section > .page-subtitle {
+  margin: -8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.content:has(> .page-section) {
+  padding-top: 12px;
+}
+@media (min-width: 700px) {
+  .content:has(> .page-section) {
+    padding-top: 18px;
   }
 }

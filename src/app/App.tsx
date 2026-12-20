@@ -4,24 +4,21 @@ import {
   ArrowDownToLine,
   Bookmark,
   ChevronRight,
-  CircleUserRound,
-  Coins,
   Gamepad2,
   Globe2,
   House,
-  Route,
-  LockKeyhole,
+  Gamepad,
   Palette,
   Sparkles,
-  Trophy,
+  Settings,
   WifiOff,
-  Zap,
 } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { copy, type Copy } from '../core/i18n';
 import { games, type Game, type GameCategory } from '../core/catalog';
-import { loadPreferences, savePreferences } from '../core/preferences';
+import { loadPreferences, savePreferences, type Locale } from '../core/preferences';
 import { themes, type Theme } from '../core/themes';
+import { getTrackResumeDetails, TrackRushCardArt } from '../games/track-rush/TrackRushProfile';
 import { TrackRush, TrackRushProfile } from '../games/track-rush';
 import { Brand } from '../components/Brand';
 
@@ -30,22 +27,25 @@ import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
 import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { getTrackWorld, getTrackPlayRoute, TRACK_PROFILE } from './routes';
 
 const nav = [
   { id: 'home', icon: House },
   { id: 'games', icon: Gamepad2 },
-  { id: 'journey', icon: Route },
-  { id: 'profile', icon: CircleUserRound },
+  { id: 'favorites', icon: Bookmark },
+  { id: 'journey', icon: Gamepad },
+  { id: 'settings', icon: Settings },
 ] as const;
 type Page = (typeof nav)[number]['id'];
-type Filter = 'allGames' | 'saved' | GameCategory;
+type Filter = 'allGames' | GameCategory;
 type InstallEvent = Event & {
   prompt: () => Promise<unknown>;
   userChoice: Promise<{ outcome: string }>;
 };
 function getPage(): Page {
   const route = location.hash.slice(1);
+  if (route === 'profile') return 'settings';
   return nav.some((item) => item.id === route) ? (route as Page) : 'home';
 }
 function SectionHeading({
@@ -82,11 +82,18 @@ export function App() {
     } else setSelected(game);
   };
   const goGame = (route: string) => {
+    if (getTrackWorld('#' + route) && rush) {
+      setPrefs((prev) => ({
+        ...prev,
+        lastPlayed: rush.id,
+        playedRoutes: { ...prev.playedRoutes, [rush.id]: route },
+      }));
+    }
     location.hash = route;
     setGameRoute('#' + route);
     window.scrollTo(0, 0);
   };
-  const [panel, setPanel] = useState<'install' | 'themes' | null>(null);
+  const [panel, setPanel] = useState<'install' | 'themes' | 'language' | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(
     () =>
@@ -164,8 +171,7 @@ export function App() {
       ...prev,
       saved: prev.saved.includes(id) ? prev.saved.filter((x) => x !== id) : [...prev.saved, id],
     }));
-  const toggleLanguage = () =>
-    setPrefs((prev) => ({ ...prev, locale: prev.locale === 'en' ? 'ar' : 'en' }));
+  const changeLanguage = (locale: Locale) => setPrefs((prev) => ({ ...prev, locale, languageSelected: true }));
   const install = async () => {
     if (installEvent) {
       try {
@@ -197,11 +203,25 @@ export function App() {
   const shown = games.filter(
     (g) =>
       filter === 'allGames' ||
-      (filter === 'saved' ? prefs.saved.includes(g.id) : g.category === filter),
+      g.category === filter,
   );
+  const availableGames = games.filter((game) => game.available);
+  const upcomingGames = games.filter((game) => !game.available);
+  const favoriteGames = games.filter((game) => prefs.saved.includes(game.id));
+  const lastPlayed = availableGames.find((game) => game.id === prefs.lastPlayed);
+  const playedGames = availableGames.filter(
+    (game) => prefs.playedRoutes?.[game.id] || prefs.lastPlayed === game.id,
+  );
+  const resumeGame = (game: Game) => {
+    const route = prefs.playedRoutes?.[game.id];
+    if (game.id === 'neon-rush' && route && getTrackWorld('#' + route)) goGame(route);
+    else if (game.id === 'neon-rush') goGame(getTrackPlayRoute());
+    else openGame(game);
+  };
+  const mobileNav = nav.filter(({ id }) => id !== 'settings');
   const navItems = (mobile: boolean) => (
     <nav className={mobile ? 'bottom-nav' : 'desktop-nav'} aria-label={t.mainNav}>
-      {nav.map(({ id, icon: Icon }) => (
+      {(mobile ? mobileNav : nav).map(({ id, icon: Icon }) => (
         <button
           key={id}
           className={
@@ -221,14 +241,24 @@ export function App() {
   );
   const trackWorld = getTrackWorld(gameRoute);
   if (trackWorld) {
-    return <TrackRush ar={ar} world={trackWorld} onExit={() => goGame(TRACK_PROFILE)} />;
+    return (
+      <TrackRush
+        ar={ar}
+        world={trackWorld}
+        onExit={() => {
+          window.history.replaceState(null, '', '#' + TRACK_PROFILE);
+          setGameRoute('#' + TRACK_PROFILE);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
   }
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <button className="brand-button" onClick={() => navigate('home')}>
-          <Brand />
+          <Brand ar={ar} />
         </button>
         {navItems(false)}
         <div className="sidebar-bottom">
@@ -248,7 +278,7 @@ export function App() {
       <div className="main-shell">
         <header className="topbar">
           <button className="brand-button mobile-brand" onClick={() => navigate('home')}>
-            <Brand />
+            <Brand ar={ar} />
           </button>
           <span className="desktop-page">
             {gameRoute === '#game/neon-rush'
@@ -264,19 +294,12 @@ export function App() {
               </span>
             )}
             <button
-              className="icon-button theme-trigger"
-              aria-label={t.theme}
-              title={t.theme}
-              onClick={() => setPanel('themes')}
+              className="avatar"
+              aria-label={t.settings}
+              title={t.settings}
+              onClick={() => navigate('settings')}
             >
-              <Palette size={20} />
-            </button>
-            <button className="language-button" aria-label={t.language} onClick={toggleLanguage}>
-              <Globe2 size={18} />
-              <span>{prefs.locale === 'en' ? 'ع' : 'EN'}</span>
-            </button>
-            <button className="avatar" aria-label={t.profile} onClick={() => navigate('profile')}>
-              <CircleUserRound size={22} />
+              <Settings size={22} />
             </button>
           </div>
         </header>
@@ -300,24 +323,6 @@ export function App() {
           )}
           {!gameRoute.startsWith('#game/') && page === 'home' && (
             <>
-              {!standalone && (
-                <section className="daily-card surface">
-                  <span className="daily-icon">
-                    <ArrowDownToLine size={26} />
-                  </span>
-                  <div>
-                    <h2>{ar ? 'ثبّت YuMes Play' : 'Install YuMes Play'}</h2>
-                    <p>
-                      {ar
-                        ? 'افتح التطبيق من الشاشة الرئيسية والعب بدون إنترنت بعد تحميله.'
-                        : 'Launch from your home screen and use the app offline after loading.'}
-                    </p>
-                  </div>
-                  <button className="text-button" onClick={install}>
-                    {t.install}
-                  </button>
-                </section>
-              )}
               <section className="hero">
                 <div className="hero-visual" aria-hidden="true" />
                 <div className="hero-copy">
@@ -333,55 +338,32 @@ export function App() {
                   </button>
                 </div>
               </section>
-              <section className="quick-progress surface">
-                <div className="progress-top">
-                  <span className="progress-icon">
-                    <Zap size={25} fill="currentColor" />
-                  </span>
-                  <div className="progress-info">
-                    <h2>{t.progress}</h2>
-                    <p>
-                      {t.level} 1 <span>·</span> 0 / 100 {t.xp}
-                    </p>
-                  </div>
-                  <span className="coin-count">
-                    <Coins size={20} /> 0
-                  </span>
-                </div>
-                <div
-                  className="progress-track"
-                  role="progressbar"
-                  aria-label={t.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={0}
-                >
-                  <span style={{ width: '0%' }} />
-                </div>
-                <p className="progress-foot">{t.startProgress}</p>
-              </section>
-              <section className="game-section">
-                <SectionHeading
-                  title={t.upcoming}
-                  action={
-                    <button className="text-button" onClick={() => navigate('games')}>
-                      {t.viewAll}
-                      <ChevronRight size={17} className="direction-icon" />
-                    </button>
-                  }
-                />
-                {gameGrid(games)}
-              </section>
-              <section className="daily-card surface">
-                <span className="daily-icon">
-                  <Trophy size={28} />
-                </span>
-                <div>
-                  <h2>{t.daily}</h2>
-                  <p>{t.dailySub}</p>
-                </div>
-                <LockKeyhole size={19} className="muted" />
-              </section>
+              {lastPlayed && (
+                <section className="game-section">
+                  <SectionHeading title={t.continuePlaying} />
+                  {gameGrid([lastPlayed])}
+                </section>
+              )}
+              {availableGames.length > 0 && (
+                <section className="game-section">
+                  <SectionHeading
+                    title={t.playNow}
+                    action={
+                      <button className="text-button" onClick={() => navigate('games')}>
+                        {t.viewAll}
+                        <ChevronRight size={17} className="direction-icon" />
+                      </button>
+                    }
+                  />
+                  {gameGrid(availableGames)}
+                </section>
+              )}
+              {upcomingGames.length > 0 && (
+                <section className="game-section">
+                  <SectionHeading title={t.upcoming} />
+                  {gameGrid(upcomingGames)}
+                </section>
+              )}
             </>
           )}
           {!gameRoute.startsWith('#game/') && page === 'games' && (
@@ -389,14 +371,14 @@ export function App() {
               <h1>{t.gameLibrary}</h1>
               <p className="page-subtitle">{t.librarySub}</p>
               <div className="filters" aria-label={t.gameLibrary}>
-                {(['allGames', 'arcade', 'memory', 'reflex', 'saved'] as const).map((f) => (
+                {(['allGames', 'arcade', 'memory', 'reflex'] as const).map((f) => (
                   <button
                     key={f}
                     aria-pressed={filter === f}
                     className={'chip ' + (filter === f ? 'selected' : '')}
                     onClick={() => setFilter(f)}
                   >
-                    {f === 'saved' && <Bookmark size={16} />} {t[f]}
+                    {t[f]}
                   </button>
                 ))}
               </div>
@@ -405,9 +387,26 @@ export function App() {
               ) : (
                 <div className="empty-state surface">
                   <Bookmark size={34} />
-                  <h2>{filter === 'saved' ? t.noSaved : t.noResults}</h2>
-                  <p>{filter === 'saved' ? t.savedSub : ''}</p>
+                  <h2>{t.noResults}</h2>
                   <button className="primary-button" onClick={() => setFilter('allGames')}>
+                    {t.goLibrary}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+          {!gameRoute.startsWith('#game/') && page === 'favorites' && (
+            <section className="page-section">
+              <h1>{t.favorites}</h1>
+              <p className="page-subtitle">{t.favoritesSub}</p>
+              {favoriteGames.length > 0 ? (
+                gameGrid(favoriteGames)
+              ) : (
+                <div className="empty-state surface">
+                  <Bookmark size={34} />
+                  <h2>{t.noSaved}</h2>
+                  <p>{t.savedSub}</p>
+                  <button className="primary-button" onClick={() => navigate('games')}>
                     {t.goLibrary}
                   </button>
                 </div>
@@ -418,38 +417,45 @@ export function App() {
             <section className="page-section">
               <h1>{t.journeyTitle}</h1>
               <p className="page-subtitle">
-                {ar ? 'رحلتك المستقلة في كل لعبة' : 'Your own adventure in every game'}
+                {t.journeySub}
               </p>
-              <Journey ar={ar} onOpen={openGame} />
+              {playedGames.length ? (
+                <Journey
+                  games={playedGames}
+                  ar={ar}
+                  onOpen={openGame}
+                  onResume={resumeGame}
+                  getDetails={(game) => {
+                    if (game.id !== 'neon-rush') return {};
+                    const world = getTrackWorld('#' + (prefs.playedRoutes?.[game.id] ?? getTrackPlayRoute())) ?? 'valley';
+                    const details = getTrackResumeDetails(world, ar);
+                    return {
+                      art: <TrackRushCardArt />,
+                      subtitle: details.adventure,
+                      stat: details.best > 0
+                        ? (ar ? 'أفضل مسافة: ' : 'Best distance: ') + details.best.toLocaleString(prefs.locale) + (ar ? ' م' : ' m')
+                        : undefined,
+                    };
+                  }}
+                />
+              ) : (
+                <div className="empty-state surface">
+                  <Gamepad size={34} />
+                  <h2>{t.noPlayed}</h2>
+                  <button className="primary-button" onClick={() => navigate('games')}>
+                    {t.goLibrary}
+                  </button>
+                </div>
+              )}
             </section>
           )}
-          {!gameRoute.startsWith('#game/') && page === 'profile' && (
+          {!gameRoute.startsWith('#game/') && page === 'settings' && (
             <section className="page-section">
-              <h1>{t.profileTitle}</h1>
-              <p className="page-subtitle">{t.local}</p>
-              <div className="profile-card surface">
-                <div className="profile-avatar">
-                  <CircleUserRound size={46} />
-                </div>
-                <h2>{t.guest}</h2>
-                <div className="profile-stats">
-                  <div>
-                    <strong>1</strong>
-                    <span>{t.level}</span>
-                  </div>
-                  <div>
-                    <strong>0</strong>
-                    <span>{t.xp}</span>
-                  </div>
-                  <div>
-                    <strong>0</strong>
-                    <span>{t.coins}</span>
-                  </div>
-                </div>
-              </div>
+              <h1>{t.settings}</h1>
+              <p className="page-subtitle">{t.settingsSub}</p>
               <div className="settings-card surface">
-                <SectionHeading title={t.settings} />
-                <button className="setting-row" onClick={toggleLanguage}>
+                <SectionHeading title={t.preferences} />
+                <button className="setting-row" onClick={() => setPanel('language')}>
                   <Globe2 size={22} />
                   <span>{t.language}</span>
                   <strong>{prefs.locale === 'ar' ? 'العربية' : 'English'}</strong>
@@ -459,21 +465,20 @@ export function App() {
                   <span>{t.theme}</span>
                   <strong>{themes.find((x) => x.id === prefs.theme)?.name}</strong>
                 </button>
+              </div>
+              <div className="settings-card surface">
+                <SectionHeading title={t.application} />
                 {!standalone && (
                   <button className="setting-row" onClick={install}>
                     <ArrowDownToLine size={22} />
                     <span>{t.install}</span>
-                    <ChevronRight size={18} />
+                    <ChevronRight size={18} className="direction-icon" />
                   </button>
                 )}
-              </div>
-              <div className="daily-card surface">
-                <span className="daily-icon">
-                  <Trophy size={26} />
-                </span>
-                <div>
-                  <h2>{t.achievements}</h2>
-                  <p>{t.achievementsSub}</p>
+                <div className="setting-row">
+                  <Gamepad2 size={22} />
+                  <span>{t.aboutApp}</span>
+                  <strong>YuMes Play</strong>
                 </div>
               </div>
             </section>
@@ -498,6 +503,11 @@ export function App() {
             />
             {prefs.saved.includes(selected.id) ? t.unsaveGame : t.watch}
           </button>
+        </Modal>
+      )}
+      {panel === 'language' && (
+        <Modal title={t.language} closeLabel={t.close} onClose={() => setPanel(null)}>
+          <LanguagePicker locale={prefs.locale} t={t} onChange={changeLanguage} />
         </Modal>
       )}
       {panel === 'themes' && (

@@ -17,9 +17,12 @@ Home, Games, Journey, Profile. Journey is a summary of independent game achievem
 
 ## Game worlds
 - Neon Rush: neon city, obstacle avoidance; success by reaching level goal.
+- Joyride (لفّة), Green Valley: three distinct 800 m laps with a four-minute time limit, with two challenges per lap on flat road away from bridge decks and ramps. Challenges include pedestrian and deer crossings, traffic signals and railway gates. Stop before a blocked crossing and wait for it to clear. Entering a blocked crossing ends the attempt. Waiting safely near the stop line earns 10 points once per crossing. Each lap features ten different animal species in pairs, distributed across three mixed groups. One group crosses the road and the others stay beside it. Nearby species produce spatial, synthesized calls throughout the valley. Pedestrians, train horns, wheel sounds, birds and pond ambience use short synthesized sounds and respect mute and pause. Roadside ponds feature jumping fish and circling birds. Challenge timing pauses with the race.
 - Mind Flip: enchanted memory forest, match all pairs within configured constraints.
 - Color Panic: colorful floating geometric islands, correct color reactions within configured goal.
 - Future: Tower Master (castle towers, stacking), Maze Escape (ancient temples, exit puzzle), Number Fusion (cosmic cubes, number merging). Not in current catalog.
+Track Rush worlds use three 800 m laps and a four-minute limit. Each world configures its own route, environmental groups and crossing types. Wildlife warnings appear 100 m before crossings. The shared looping bird audio respects mute and pause.
+
 Each game owns level configuration, gameplay and world art. Shared journey engine owns progress, unlock rules and map UI. Prefer lightweight SVG/CSS and optimized local artwork over a full 3D engine for navigation. Premium 3D artwork, audio and animations are future assets; honor reduced motion.
 
 ## Acceptance

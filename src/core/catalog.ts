@@ -4,6 +4,7 @@ export type GameCategory = 'arcade' | 'memory' | 'reflex';
 
 export interface Game {
   id: string;
+  available?: boolean;
   title: string;
   titleAr?: string;
   category: GameCategory;
@@ -16,6 +17,7 @@ export interface Game {
 export const games: Game[] = [
   {
     id: 'neon-rush',
+    available: true,
     ...trackRushIdentity,
     category: 'arcade',
   },

@@ -1,8 +1,12 @@
+import { useState } from 'react';
+import { CarColorPicker } from './CarColorPicker';
+import { readCarColor, saveCarColor } from './carColor';
 import { trackText } from './i18n';
+import { RUSH_CONFIG, trackLapLength } from './config';
 import { TrackRush } from './TrackRush';
 import {
   Bookmark,
-  ChevronRight,
+  Palette,
   LockKeyhole,
   Play,
   Mountain,
@@ -95,7 +99,7 @@ const fantasy = [
   { id: 'magic', en: 'Magic Village', ar: 'القرية السحرية', icon: Castle },
   { id: 'space', en: 'Space Adventure', ar: 'مغامرة الفضاء', icon: Rocket },
 ];
-function WorldArt({ world: w }: { world: (typeof worlds)[number] }) {
+export function WorldArt({ world: w }: { world: (typeof worlds)[number] }) {
   const tree = (x: number, y: number, s: number, i: number) => (
     <g key={i} transform={'translate(' + x + ' ' + y + ') scale(' + s + ')'}>
       <ellipse rx="22" ry="5" fill="#234b3b" opacity=".22" />
@@ -332,6 +336,32 @@ function WorldArt({ world: w }: { world: (typeof worlds)[number] }) {
   );
 }
 
+export function getTrackResumeDetails(world: string, ar: boolean) {
+  const adventure = [...worlds, ...living, ...fantasy].find((item) => item.id === world);
+  let best = 0;
+  try {
+    best = Number(localStorage.getItem('rush-best-' + world)) || 0;
+  } catch {
+    // Storage may be unavailable.
+  }
+  return {
+    adventure: adventure ? (ar ? adventure.ar : adventure.en) : undefined,
+    best,
+  };
+}
+
+import { TrackRushCardArt } from './TrackRushCardArt';
+export { TrackRushCardArt };
+
+function isAdventureCompleted(world: string): boolean {
+  try {
+    return Number(localStorage.getItem('rush-best-' + world) || 0) >=
+      trackLapLength(world) * RUSH_CONFIG.laps;
+  } catch {
+    return false;
+  }
+}
+
 export function TrackRushProfile({
   game,
   ar,
@@ -365,212 +395,144 @@ export function TrackRushProfile({
       | 'space',
   ) => void;
 }) {
+  const [color, setColor] = useState(readCarColor);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const adventures = [...worlds, ...living, ...fantasy];
+  const unlockedIndex = adventures.findIndex((w) => !isAdventureCompleted(w.id));
   return (
     <div dir={ar ? 'rtl' : 'ltr'} className="rush-profile">
       <style>{`
- .rush-profile{max-width:1000px;margin:auto;padding:0 0 24px;min-height:0;color:inherit}
+ .rush-profile{width:100%;min-width:0;margin:0;padding:0 0 24px;min-height:0;color:inherit}
  .rp-meta-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.rp-save{border:1px solid #ffffff55;border-radius:12px;padding:8px;background:transparent;color:white;cursor:pointer}.rp-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.rp-facts span{border:1px solid #ffffff40;border-radius:20px;padding:5px 10px;font-size:12px}.rp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.rp-top button{display:flex;align-items:center;gap:8px;background:transparent;color:inherit;border:1px solid #82948a55;border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit}
- .rp-hero{overflow:hidden;border-radius:24px;background:#315e46;color:white;box-shadow:0 12px 36px #183a3020}.rp-art{height:clamp(170px,35vw,320px)}.rp-copy{padding:22px}.rp-copy h1{font-size:clamp(30px,6vw,52px);margin:4px 0}.rp-copy p{margin:8px 0 20px;color:#e1f1df}.rp-kicker{font-size:12px;letter-spacing:2px;font-weight:800}.rp-play{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:15px;padding:15px;background:#b9ec77;color:#193e2a;font:inherit;font-weight:800;cursor:pointer}
+ .rp-hero{overflow:hidden;border-radius:24px;background:#315e46;color:white;box-shadow:0 12px 36px #183a3020}.rp-art{height:clamp(170px,35vw,320px);overflow:hidden}.rp-art .joyride-card-art{display:block;width:100%;height:100%;object-fit:cover;object-position:center}.rp-copy{padding:22px}.rp-copy h1{font-size:clamp(30px,6vw,52px);margin:4px 0}.rp-copy p{margin:8px 0 20px;color:#e1f1df}.rp-kicker{font-size:12px;letter-spacing:2px;font-weight:800}.rp-play{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:15px;padding:15px;background:#b9ec77;color:#193e2a;font:inherit;font-weight:800;cursor:pointer}
  .rp-heading{margin:28px 0 12px}.rp-heading h2{margin:0}.rp-heading p{opacity:.7;margin:5px 0}.rp-worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.rp-world{overflow:hidden;border:1px solid #82948a55;border-radius:18px;background:transparent;color:inherit;text-align:start;padding:0;font:inherit}.rp-world:not(:disabled){cursor:pointer}.rp-world:disabled{opacity:.8}.rp-world-art{height:130px;position:relative}.rp-status{position:absolute;top:10px;inset-inline-end:10px;background:#173c32e8;color:white;border-radius:20px;padding:5px 10px;font-size:11px;display:flex;gap:5px;align-items:center}.rp-world-copy{padding:14px;display:flex;gap:10px;align-items:center}.rp-world-copy strong{display:block}.rp-world-copy small{opacity:.7}.rp-world-copy div{flex:1}.rp-note{font-size:12px;opacity:.65;margin-top:14px}
+
+ .rp-hero {
+   display:grid;
+   grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+   border-radius:18px;
+   background:var(--surface, #315e46);
+   color:inherit;
+   border:1px solid #82948a55;
+   box-shadow:none;
+ }
+ .rp-art{height:auto;min-height:220px;position:relative}
+ .rp-art .joyride-card-art{position:absolute;inset:0}
+ .rp-copy{padding:18px;min-width:0;align-self:center}
+ .rp-meta-top{gap:8px;margin-bottom:4px}
+ .rp-copy h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:0}
+ .rp-save{display:grid;place-items:center;border:0;background:transparent;color:inherit;padding:8px;flex-shrink:0}
+ .rp-copy p{font-size:13px;line-height:1.5;color:inherit;opacity:.8;margin:0}
+ .rp-facts{gap:6px;margin:0 0 14px}
+ .rp-facts span{border-color:#82948a55;padding:3px 8px;font-size:11px}
+ .rp-play{width:auto;min-height:42px;padding:9px 22px;border-radius:10px;gap:7px;font-size:14px}
+ .rp-play svg{width:16px;height:16px}
+ .rp-tools{display:flex;align-items:center;gap:2px;flex-shrink:0}
+ .rp-palette{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;background:transparent;cursor:pointer}
+ .rp-color{min-height:34px;padding:6px 12px;border-radius:9px;font-size:13px;gap:6px;cursor:pointer}
+ .rp-color{display:inline-flex;align-items:center;justify-content:center;border:1px solid #82948a66;background:transparent;color:inherit;font:inherit;font-size:13px}
+ .rp-color-swatch{width:12px;height:12px;border-radius:50%;border:1px solid #82948a88}
+ @media(max-width:600px){
+   .rp-hero{grid-template-columns:minmax(0,1fr)}
+   .rp-art{height:clamp(140px,40vw,220px);min-height:0}
+   .rp-copy{padding:12px 14px 14px}
+   .rp-play{width:auto}
+ }
+
+ .rp-map-title{font-size:20px;margin:22px 0 12px}
+ .rp-roadmap{display:grid;gap:28px;isolation:isolate}
+ .rp-map-stage{margin:0;padding:0;overflow:hidden;border-radius:18px;background:#244536;isolation:isolate}
+ .rp-map-stop{position:relative;height:clamp(142px,24vw,210px);overflow:hidden}
+ .rp-map-scene{position:absolute;inset:0;pointer-events:none}
+ .rp-map-scene> *{width:100%;height:100%}
+ .rp-map-locked .rp-map-scene{filter:saturate(.48)}
+ .rp-map-locked .rp-map-scene::after{content:"";position:absolute;inset:0;background:#68717b38;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:none}
+ .rp-map-stop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#14251e55,transparent 28%,transparent 72%,#14251e66);pointer-events:none}
+ .rp-map-trail{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+ .rp-map-stage-title{position:absolute;z-index:2;top:8px;inset-inline-start:12px;margin:0;padding:5px 10px;border-radius:8px;background:#132a23d9;color:white;font-size:12px}
+ .rp-map-node{position:absolute;z-index:3;inset:0;display:grid;place-items:center;gap:5px;background:none;border:0;padding:0;color:white;cursor:pointer;font:inherit}
+ .rp-map-right .rp-map-node{--node-x:75%}
+ .rp-map-left .rp-map-node{--node-x:25%}
+ .rp-map-number{position:absolute;left:var(--node-x);top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#515b66a6;color:#fff;border:1px solid #ffffff80;backdrop-filter:blur(8px);font-size:16px;font-weight:800;box-shadow:0 3px 12px #10251e66}
+ .rp-map-name{position:absolute;left:var(--node-x);transform:translateX(-50%);top:calc(50% + 27px);display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:42vw;padding:5px 8px;border-radius:8px;background:#14251ee8;font-size:12px;font-weight:700;line-height:1.3}
+ .rp-map-node:focus-visible{outline:3px solid white;outline-offset:-3px}
+ .rp-map-number.is-completed{background:#b9ec77b8;color:#193e2a;border-color:#e8ffd1;box-shadow:0 0 12px #b9ec7740}
+ .rp-map-node:not(:disabled):hover .rp-map-number{filter:brightness(1.15)}
+ .rp-map-node:disabled{cursor:not-allowed}
  `}</style>
       <section className="rp-hero">
         <div className="rp-art">
-          <WorldArt world={worlds[0]} />
+          <TrackRushCardArt />
         </div>
         <div className="rp-copy">
           <div className="rp-meta-top">
-            <span className="rp-kicker">YUMES PLAY ORIGINAL</span>
-            <button
-              className="rp-save"
-              aria-label={trackText(ar, 'Save game')}
-              aria-pressed={saved}
-              onClick={onSave}
-            >
-              <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
-            </button>
+            <h1>{ar ? (game.titleAr ?? game.title) : game.title}</h1>
+            <div className="rp-tools">
+              <button
+                type="button"
+                className="rp-palette"
+                aria-label={ar ? 'لون العربية' : 'Car color'}
+                title={ar ? 'لون العربية' : 'Car color'}
+                onClick={() => setColorPickerOpen(true)}
+                style={{ color }}
+              >
+                <Palette size={22} />
+              </button>
+              <button
+                className="rp-save"
+                aria-label={trackText(ar, 'Save game')}
+                aria-pressed={saved}
+                onClick={onSave}
+              >
+                <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
+              </button>
+            </div>
           </div>
-          <h1>{ar ? (game.titleAr ?? game.title) : game.title}</h1>
-          <p>{trackText(ar, 'Little roads. Big adventures. Explore colorful 3D worlds.')}</p>
-          <div className="rp-facts">
-            <span>{trackText(ar, 'Adventure & exploration')}</span>
-            <span>{trackText(ar, '3D')}</span>
-            <span>{trackText(ar, 'Single player')}</span>
-          </div>
-          <button className="rp-play" onClick={() => onPlay()}>
-            <Play size={22} fill="currentColor" />
-            {trackText(ar, 'Play')}
-          </button>
+          <p>{trackText(ar, 'Drive your car and discover new roads and worlds.')}</p>
         </div>
       </section>
-      <h2 style={{ margin: '28px 0 8px' }}>{trackText(ar, 'Choose Your Adventure')}</h2>
-      <section>
-        <div className="rp-heading">
-          <h2>{trackText(ar, 'Nature')}</h2>
-          <p>{trackText(ar, '6 adventures available')}</p>
-        </div>
-        <div className="rp-worlds">
-          {worlds.map((w, i) => (
-            <button
-              key={w.id}
-              className="rp-world"
-              onClick={() =>
-                onPlay(
-                  i === 5
-                    ? 'flowers'
-                    : i === 4
-                      ? 'desert'
-                      : i === 3
-                        ? 'snow'
-                        : i === 2
-                          ? 'island'
-                          : i === 1
-                            ? 'forest'
-                            : 'valley',
-                )
-              }
-            >
-              <div className="rp-world-art">
-                {i >= 1 ? (
-                  <TrackRush
-                    ar={ar}
-                    world={
-                      i === 5
-                        ? 'flowers'
-                        : i === 4
-                          ? 'desert'
-                          : i === 3
-                            ? 'snow'
-                            : i === 2
-                              ? 'island'
-                              : 'forest'
-                    }
-                    preview
-                    onExit={() => {}}
-                  />
-                ) : (
-                  <WorldArt world={w} />
-                )}
-                <span className="rp-status">
-                  {i < 6 ? <Play size={12} /> : <LockKeyhole size={12} />}{' '}
-                  {i < 6 ? trackText(ar, 'Available') : trackText(ar, 'Coming soon')}
-                </span>
-              </div>
-              <div className="rp-world-copy">
-                <w.icon size={23} />
-                <div>
-                  <strong>{ar ? w.ar : w.en}</strong>
-                  <small>
-                    {trackText(ar, 'Adventure')} {String(i + 1).padStart(2, '0')}
-                  </small>
-                </div>
-                {i < 6 && <ChevronRight size={18} />}
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-      {[
-        {
-          id: 'living',
-          en: 'Cities & Villages',
-          ar: 'مدن وقرى',
-          desc: trackText(ar, 'Cities, villages and cultures'),
-          items: living,
-        },
-        {
-          id: 'fantasy',
-          en: 'Fantasy',
-          ar: 'الخيال',
-          desc: trackText(ar, 'Adventures beyond reality'),
-          items: fantasy,
-        },
-      ].map((group) => (
-        <section key={group.id}>
-          <div className="rp-heading">
-            <h2>{ar ? group.ar : group.en}</h2>
-            <p>
-              {group.desc} · {trackText(ar, '6 adventures available')}
-            </p>
-          </div>
-          <div className="rp-worlds">
-            {group.items.map((w) => {
-              const active = true;
+      {colorPickerOpen && (
+        <CarColorPicker color={color} ar={ar} onClose={() => setColorPickerOpen(false)}
+          onChange={(value) => { setColor(value); saveCarColor(value); }} />
+      )}
+      <h2 className="rp-map-title">{trackText(ar, 'Choose Your Adventure')}</h2>
+      <div className="rp-roadmap">
+        {[
+          { id: 'nature', title: trackText(ar, 'Nature'), items: worlds },
+          { id: 'living', title: ar ? 'مدن وقرى' : 'Cities & Villages', items: living },
+          { id: 'fantasy', title: ar ? 'الخيال' : 'Fantasy', items: fantasy },
+        ].map((group, groupIndex) => (
+          <section key={group.id} className="rp-map-stage" aria-label={group.title}>
+            {group.items.map((w, i) => {
+              const index = groupIndex * 6 + i;
+              const world = w.id as NonNullable<Parameters<typeof onPlay>[0]>;
+              const right = index % 2 === 0;
+              const completed = isAdventureCompleted(world);
+              const locked = !completed && unlockedIndex >= 0 && index > unlockedIndex;
               return (
-                <button
-                  key={w.id}
-                  className="rp-world"
-                  disabled={!active}
-                  onClick={() =>
-                    onPlay(
-                      w.id as
-                        | 'city'
-                        | 'nile'
-                        | 'coastal'
-                        | 'alpine'
-                        | 'arabian'
-                        | 'future'
-                        | 'candy'
-                        | 'dino'
-                        | 'sky'
-                        | 'ocean'
-                        | 'magic'
-                        | 'space',
-                    )
-                  }
-                >
-                  <div className="rp-world-art">
-                    {active ? (
-                      <TrackRush
-                        ar={ar}
-                        world={
-                          w.id as
-                            | 'city'
-                            | 'nile'
-                            | 'coastal'
-                            | 'alpine'
-                            | 'arabian'
-                            | 'future'
-                            | 'candy'
-                            | 'dino'
-                            | 'sky'
-                            | 'ocean'
-                            | 'magic'
-                            | 'space'
-                        }
-                        preview
-                        onExit={() => {}}
-                      />
+                <div key={w.id} className={'rp-map-stop ' + (right ? 'rp-map-right' : 'rp-map-left') + (locked ? ' rp-map-locked' : '')}>
+                  <div className="rp-map-scene" aria-hidden="true">
+                    {world === 'valley' ? (
+                      <WorldArt world={worlds[0]} />
                     ) : (
-                      <div
-                        style={{
-                          height: '100%',
-                          display: 'grid',
-                          placeItems: 'center',
-                          background: 'linear-gradient(135deg,#587d83,#8ca6a1)',
-                          color: 'white',
-                        }}
-                      >
-                        <w.icon size={48} />
-                      </div>
+                      <TrackRush ar={ar} world={world} preview onExit={() => {}} />
                     )}
-                    <span className="rp-status">
-                      {active ? <Play size={12} /> : <LockKeyhole size={12} />}{' '}
-                      {active ? trackText(ar, 'Available') : trackText(ar, 'Coming soon')}
-                    </span>
                   </div>
-                  <div className="rp-world-copy">
-                    <w.icon size={23} />
-                    <div>
-                      <strong>{ar ? w.ar : w.en}</strong>
-                    </div>
-                    {active && <ChevronRight size={18} />}
-                  </div>
-                </button>
+                  <svg className="rp-map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={right ? 'M50 0 C50 22 75 22 75 50 S50 78 50 100' : 'M50 0 C50 22 25 22 25 50 S50 78 50 100'} fill="none" stroke="#17241f" strokeWidth="8" opacity=".85" vectorEffect="non-scaling-stroke"/>
+                    <path d={right ? 'M50 0 C50 22 75 22 75 50 S50 78 50 100' : 'M50 0 C50 22 25 22 25 50 S50 78 50 100'} fill="none" stroke="#e4f1c9" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke"/>
+                  </svg>
+                  {i === 0 && <h3 className="rp-map-stage-title">{group.title}</h3>}
+                  <button className="rp-map-node" disabled={locked} onClick={() => onPlay(world)} aria-label={`${trackText(ar, 'Adventure')} ${index + 1}: ${ar ? w.ar : w.en}${completed ? (ar ? '، مكتملة' : ', completed') : locked ? (ar ? '، مغلقة' : ', locked') : ''}`}>
+                    <span className={'rp-map-number' + (completed ? ' is-completed' : '')}>{locked ? <LockKeyhole size={18} /> : String(index + 1).padStart(2, '0')}</span>
+                    <span className="rp-map-name">{ar ? w.ar : w.en}{locked ? <small>{String(index + 1).padStart(2, '0')}</small> : <Play size={13} fill="currentColor" />}</span>
+                  </button>
+                </div>
               );
             })}
-          </div>
-        </section>
-      ))}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
