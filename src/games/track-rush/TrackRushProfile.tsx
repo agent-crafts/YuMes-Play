@@ -430,7 +430,7 @@ export function TrackRushProfile({
  }
 
  .rp-map-title{font-size:20px;margin:22px 0 12px}
- .rp-roadmap{display:grid;gap:16px;isolation:isolate}
+ .rp-roadmap{display:grid;gap:28px;isolation:isolate}
  .rp-map-stage{margin:0;padding:0;overflow:hidden;border-radius:18px;background:#244536;isolation:isolate}
  .rp-map-stop{position:relative;height:clamp(142px,24vw,210px);overflow:hidden}
  .rp-map-scene{position:absolute;inset:0;pointer-events:none}
