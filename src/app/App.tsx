@@ -248,7 +248,7 @@ export function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <button className="brand-button" onClick={() => navigate('home')}>
-          <Brand />
+          <Brand ar={ar} />
         </button>
         {navItems(false)}
         <div className="sidebar-bottom">
@@ -268,7 +268,7 @@ export function App() {
       <div className="main-shell">
         <header className="topbar">
           <button className="brand-button mobile-brand" onClick={() => navigate('home')}>
-            <Brand />
+            <Brand ar={ar} />
           </button>
           <span className="desktop-page">
             {gameRoute === '#game/neon-rush'
