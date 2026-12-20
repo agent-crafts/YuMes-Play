@@ -2,8 +2,8 @@ export const trackRushIdentity = {
   title: 'Joyride',
   titleAr: 'لفّة',
   description: {
-    en: 'Drive through colorful 3D worlds and discover new roads.',
-    ar: 'انطلق في عوالم ثلاثية الأبعاد واستكشف طرقًا جديدة.',
+    en: 'Drive your car and discover new roads and worlds.',
+    ar: 'لف بعربيتك، واكتشف طرق وعوالم جديدة',
   },
 };
 
@@ -28,8 +28,8 @@ export const trackTranslations = {
   Brake: 'الفرامل',
   Accelerator: 'البنزين',
   'Save game': 'حفظ اللعبة',
-  'Little roads. Big adventures. Explore colorful 3D worlds.':
-    'طرق صغيرة، مغامرات كبيرة. استكشف الطبيعة ثلاثية الأبعاد.',
+  'Drive your car and discover new roads and worlds.':
+    'لف بعربيتك، واكتشف طرق وعوالم جديدة',
   'Adventure & exploration': 'مغامرات واستكشاف',
   '3D': 'ثلاثية الأبعاد',
   'Single player': 'لاعب واحد',
