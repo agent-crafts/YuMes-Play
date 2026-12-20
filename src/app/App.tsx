@@ -25,7 +25,7 @@ import { Brand } from '../components/Brand';
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
-import { InstallBanner } from '../components/InstallBanner';
+import { InstallSuggestionModal } from '../components/InstallSuggestionModal';
 import { dismissInstallSuggestion, isInstallSuggestionDismissed } from '../core/installSuggestion';
 import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
@@ -307,12 +307,6 @@ export function App() {
           </div>
         </header>
         <main className="content" id="main">
-          {!standalone && !installDismissed && page === 'home' && (
-            <InstallBanner ar={ar} onInstall={() => void install()} onDismiss={() => {
-              dismissInstallSuggestion();
-              setInstallDismissed(true);
-            }} />
-          )}
           {needRefresh && (
             <div className="update-banner" role="status">
               {t.update}
@@ -527,6 +521,16 @@ export function App() {
             {t.close}
           </button>
         </Modal>
+      )}
+      {!standalone && !installDismissed && page === 'home' && !panel && !gameRoute.startsWith('#game/') && (
+        <InstallSuggestionModal ar={ar} onInstall={() => {
+          dismissInstallSuggestion();
+          setInstallDismissed(true);
+          void install();
+        }} onDismiss={() => {
+          dismissInstallSuggestion();
+          setInstallDismissed(true);
+        }} />
       )}
       {panel === 'install' && (
         <Modal title={t.installTitle} closeLabel={t.close} onClose={() => setPanel(null)}>

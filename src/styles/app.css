@@ -1439,31 +1439,33 @@
   }
 }
 
-.install-banner {
+.install-suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  color: var(--accent);
+  background: var(--bg);
+}
+.install-benefits {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0;
+  margin: 0;
+  list-style: none;
+}
+.install-benefits li {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px;
-  margin-block-end: 18px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
+  font-size: 14px;
 }
-.install-banner-icon { color: var(--accent); flex-shrink: 0; }
-.install-banner-copy { display: grid; gap: 3px; flex: 1; min-width: 0; }
-.install-banner-copy span { color: var(--muted); font-size: 13px; }
-.install-banner-action { flex-shrink: 0; }
-.install-banner-close {
-  display: grid;
-  place-items: center;
-  min-width: 36px;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-@media (max-width: 480px) {
-  .install-banner { gap: 8px; flex-wrap: wrap; }
-  .install-banner-copy { flex-basis: 55%; }
+.install-benefits svg { color: var(--accent); flex-shrink: 0; }
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
 }
