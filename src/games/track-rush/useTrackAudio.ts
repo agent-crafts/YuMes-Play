@@ -40,74 +40,73 @@ export function useTrackAudio({
       const ctx = new AudioContext();
       audio.current = ctx;
       const master = ctx.createGain();
-      master.gain.value = 0.85;
+      master.gain.value = 0.75;
       const limiter = ctx.createDynamicsCompressor();
       master.connect(limiter);
       limiter.connect(ctx.destination);
-
-      // Soft, seamless airflow instead of a pitched engine drone.
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      let smooth = 0;
-      for (let i = 0; i < data.length; i++) {
-        smooth = 0.88 * smooth + 0.12 * (Math.random() * 2 - 1);
-        data[i] = smooth;
-      }
-      const fade = Math.floor(ctx.sampleRate * 0.08);
-      for (let i = 0; i < fade; i++) {
-        data[i] *= i / fade;
-        data[data.length - 1 - i] *= i / fade;
-      }
-
-      function createAirLayer(frequency: number, q: number) {
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = frequency;
-        filter.Q.value = q;
-        const gain = ctx.createGain();
-        gain.gain.value = 0;
-        source.connect(filter);
-        filter.connect(gain);
-        gain.connect(master);
-        source.start();
-        return { filter, gain };
-      }
-
-      const wind = createAirLayer(420, 0.45);
-      const boost = createAirLayer(760, 0.55);
-      const braking = createAirLayer(340, 0.65);
       const cues = ctx.createGain();
       cues.gain.value = 0.65;
       cues.connect(master);
       cueBus.current = cues;
+
+      // Noise is played only for short gestures. There is no looping audio.
+      const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.5), ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+      function swish(duration: number, from: number, to: number, volume: number) {
+        const now = ctx.currentTime;
+        const source = ctx.createBufferSource();
+        source.buffer = noise;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.value = 0.65;
+        filter.frequency.setValueAtTime(from, now);
+        filter.frequency.exponentialRampToValueAtTime(to, now + duration);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(volume, now + duration * 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(cues);
+        source.onended = () => {
+          source.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        };
+        source.start(now);
+        source.stop(now + duration + 0.01);
+      }
+
+      let wasAccelerating = false;
       let wasBraking = false;
-      let brakeStarted = 0;
-      let brakeStrength = 0;
+      let previousSpeed = 0;
+      let lastAccelerationCue = -Infinity;
 
       function updateAudio() {
-        const speed = Math.max(0, Math.min(1, speedAudio.current / RUSH_CONFIG.maxSpeed));
-        const active = soundRef.current && !paused.current && !finished.current;
-        const accelerating = throttle.current && !brake.current;
         const now = ctx.currentTime;
-        const isBraking = active && brake.current && speed > 0.025;
+        const speed = Math.max(0, Math.min(1, speedAudio.current / RUSH_CONFIG.maxSpeed));
+        const active = soundRef.current && !paused.current && !finished.current && ctx.state === 'running';
+        const accelerating = active && throttle.current && !brake.current;
+        const braking = active && brake.current && speed > 0.025;
+        master.gain.setTargetAtTime(soundRef.current && !paused.current ? 0.75 : 0, now, 0.025);
 
-        if (isBraking && !wasBraking) {
-          brakeStarted = now;
-          brakeStrength = speed;
+        if (accelerating && !wasAccelerating && now - lastAccelerationCue > 0.3) {
+          swish(0.24, 260 + speed * 100, 850 + speed * 250, 0.15);
+          lastAccelerationCue = now;
+        } else if (
+          accelerating && speed > previousSpeed && now - lastAccelerationCue > 0.8 &&
+          [0.25, 0.52, 0.8].some((threshold) => previousSpeed < threshold && speed >= threshold)
+        ) {
+          swish(0.14, 360 + speed * 120, 900 + speed * 220, 0.09);
+          lastAccelerationCue = now;
         }
-        wasBraking = isBraking;
+        if (braking && !wasBraking) swish(0.3, 680, 190, 0.18 * speed);
 
-        // A brief soft swish on braking, never a sustained squeal.
-        const brakeEnvelope = isBraking ? Math.exp(-(now - brakeStarted) / 0.22) : 0;
-        master.gain.setTargetAtTime(soundRef.current && !paused.current ? 0.75 : 0, now, 0.04);
-        wind.filter.frequency.setTargetAtTime(300 + speed * 450, now, 0.2);
-        wind.gain.gain.setTargetAtTime(active ? speed * 0.32 : 0, now, 0.18);
-        boost.filter.frequency.setTargetAtTime(500 + speed * 500, now, 0.15);
-        boost.gain.gain.setTargetAtTime(active && accelerating ? 0.22 + speed * 0.12 : 0, now, 0.12);
-        braking.gain.gain.setTargetAtTime(brakeEnvelope * brakeStrength * 0.65, now, 0.035);
+        wasAccelerating = accelerating;
+        wasBraking = braking;
+        previousSpeed = speed;
       }
 
       updateAudio();
@@ -139,6 +138,10 @@ export function useTrackAudio({
       gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
       oscillator.connect(gain);
       gain.connect(bus);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+      };
       oscillator.start(at);
       oscillator.stop(at + duration + 0.02);
     });
@@ -147,12 +150,7 @@ export function useTrackAudio({
   useEffect(() => {
     finished.current = hud.done;
   }, [hud.done]);
-  useEffect(
-    () => () => {
-      audioDispose.current?.();
-    },
-    [],
-  );
+  useEffect(() => () => audioDispose.current?.(), []);
 
   useEffect(() => {
     if (preview) return;
@@ -162,13 +160,14 @@ export function useTrackAudio({
   }, [countdown, preview]);
 
   useEffect(() => {
+    if (preview) return;
     const lap = Math.floor(hud.distance / RUSH_CONFIG.lapLength);
     if (lap > previousLap.current && !hud.done) cue([523, 659, 784]);
     previousLap.current = lap;
-  }, [hud.distance, hud.done]);
+  }, [hud.distance, hud.done, preview]);
 
   useEffect(() => {
-    if (hud.done) {
+    if (!preview && hud.done) {
       cue(
         hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
           ? [523, 659, 784, 1047]
@@ -176,7 +175,7 @@ export function useTrackAudio({
         0.22,
       );
     }
-  }, [hud.done]);
+  }, [hud.done, preview]);
 
   function resetAudio() {
     finished.current = false;
