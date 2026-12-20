@@ -241,7 +241,17 @@ export function App() {
   );
   const trackWorld = getTrackWorld(gameRoute);
   if (trackWorld) {
-    return <TrackRush ar={ar} world={trackWorld} onExit={() => goGame(TRACK_PROFILE)} />;
+    return (
+      <TrackRush
+        ar={ar}
+        world={trackWorld}
+        onExit={() => {
+          window.history.replaceState(null, '', '#' + TRACK_PROFILE);
+          setGameRoute('#' + TRACK_PROFILE);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
   }
 
   return (
