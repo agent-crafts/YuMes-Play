@@ -1,6 +1,7 @@
 // Track Rush gameplay and 3D environment renderer.
 import { useEffect, useRef, useState } from 'react';
-import { RUSH_CONFIG } from './config';
+import { RUSH_CONFIG, trackLapLength, trackDuration } from './config';
+import { valleyRoad, VALLEY_BRIDGES, VALLEY_TUNNELS, VALLEY_BRIDGE_RAMP } from './valleyRoute';
 import { trackText, type TrackTextKey } from './i18n';
 import { cross, dot, sub, unit, type V } from './math';
 import { useTrackAudio } from './useTrackAudio';
@@ -14,7 +15,6 @@ import { ValleyChallengeBanner } from './ValleyChallengeBanner';
 
 const previewCache = new Map<string, string>();
 let previewQueue: Promise<void> = Promise.resolve();
-const valleyRoad = (z: number) => 9 * Math.sin(z * 0.032) + 4 * Math.sin(z * 0.071);
 const valleyHeight = (x: number, z: number) =>
   1.3 * Math.sin(z * 0.036) +
   Math.min(1, Math.max(0, (Math.abs(x - valleyRoad(z)) - 9) / 16)) *
@@ -56,7 +56,7 @@ export function TrackRush({
   world = 'valley',
   preview = false,
   carPreviewColor,
-  durationSeconds = RUSH_CONFIG.durationSeconds,
+  durationSeconds: requestedDuration,
 }: {
   ar: boolean;
   onExit: () => void;
@@ -83,6 +83,8 @@ export function TrackRush({
   carPreviewColor?: string;
   durationSeconds?: number;
 }) {
+  const lapLength = trackLapLength(world);
+  const durationSeconds = requestedDuration ?? trackDuration(world);
   const t = (key: TrackTextKey) => trackText(ar, key);
   const km = t('km/h'),
     meter = t('m');
@@ -193,11 +195,13 @@ export function TrackRush({
     route.rise *
       Math.max(
         0,
-        ...route.bridges.flatMap((t) =>
+        ...(world === 'valley'
+          ? VALLEY_BRIDGES.map((center) => bump(z, center, VALLEY_BRIDGE_RAMP))
+          : route.bridges.flatMap((t) =>
           [-1, 0, 1].map((k) =>
             bump(z, t + (Math.floor(z / length) + k) * length, route.span * 1.8),
           ),
-        ),
+        )),
       );
   const ref = useRef<HTMLCanvasElement>(null);
   const [pressed, setPressed] = useState(false);
@@ -474,6 +478,12 @@ export function TrackRush({
         const road = (z: number) => globalRoad(z + offset),
           height = (x: number, z: number) => globalHeight(x, z + offset),
           deck = (z: number) => globalDeck(z + offset);
+        const bridgeCenters = world === 'valley'
+          ? VALLEY_BRIDGES.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset)
+          : route.bridges;
+        const tunnelCenters = world === 'valley'
+          ? VALLEY_TUNNELS.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset)
+          : route.tunnels;
         let seed = 81 + index * 7919;
         const rand = () => {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -1677,7 +1687,31 @@ export function TrackRush({
             const z = -15 + i * 18 + rand() * 8,
               side = i % 2 === 0 ? -1 : 1,
               x = road(z) + side * (60 + rand() * 18);
-            ellipsoid(x, 4, z, 25, 15 + rand() * 20, 24, [0.35, 0.54, 0.48]);
+            const peak = 15 + rand() * 20;
+            if (world === 'valley') {
+              // Uneven ridgelines vary with each section of the route.
+              const phase = rand() * Math.PI * 2;
+              const rings: V[][] = [];
+              for (let r = 0; r <= 3; r++) {
+                const ring: V[] = [];
+                for (let k = 0; k < 9; k++) {
+                  const a = k * Math.PI * 2 / 9;
+                  const scale = (1 - r / 3) * (0.85 + 0.15 * Math.sin(a * 3 + phase));
+                  ring.push([
+                    x + Math.cos(a) * 25 * scale + r * Math.sin(phase) * 1.3,
+                    2 + peak * (r / 3) * (0.88 + 0.12 * Math.cos(a * 2 + phase)),
+                    z + Math.sin(a) * 24 * scale,
+                  ]);
+                }
+                rings.push(ring);
+              }
+              for (let r = 0; r < 3; r++)
+                for (let k = 0; k < 9; k++) {
+                  const next = (k + 1) % 9;
+                  quad(rings[r][k], rings[r][next], rings[r+1][next], rings[r+1][k],
+                    [0.32 + r * 0.025, 0.51 + r * 0.025, 0.39 + r * 0.025]);
+                }
+            } else ellipsoid(x, 4, z, 25, peak, 24, [0.35, 0.54, 0.48]);
           }
           for (let i = 0; i < 13; i++) {
             const x = -100 + rand() * 200,
@@ -1703,7 +1737,7 @@ export function TrackRush({
                   : stone;
         const edge = route.width;
         const point = (z: number, x: number, y: number): V => [road(z) + x, deck(z) + y, z];
-        for (const center of route.bridges) {
+        for (const center of bridgeCenters) {
           const from = center - route.span,
             to = center + route.span;
           for (let z = from; z < to; z++) {
@@ -1753,7 +1787,7 @@ export function TrackRush({
             }
           }
         }
-        for (const center of route.tunnels) {
+        for (const center of tunnelCenters) {
           const radius = edge + 0.55,
             roof = 5.5,
             from = center - route.span,
@@ -1804,7 +1838,7 @@ export function TrackRush({
         }
         for (let z = 0; z < length; z++) {
           const absolute = offset + z;
-          if (absolute % RUSH_CONFIG.lapLength === 4 || absolute % RUSH_CONFIG.lapLength === 5) {
+          if (absolute % lapLength === 4 || absolute % lapLength === 5) {
             for (let j = 0; j < 12; j++)
               strip(
                 z,
@@ -1816,7 +1850,7 @@ export function TrackRush({
           }
         }
         for (let z = 0; z < length; z++) {
-          if ((offset + z) % RUSH_CONFIG.lapLength !== 4) continue;
+          if ((offset + z) % lapLength !== 4) continue;
           for (const side of [-1, 1]) {
             const x = road(z) + side * (route.width + 0.35),
               y = deck(z);
@@ -1923,7 +1957,7 @@ export function TrackRush({
         lastHud = -1,
         ready = preview ? 0 : 3;
       const challenges = world === 'valley' && !preview
-        ? createValleyChallenges(RUSH_CONFIG.lapLength, RUSH_CONFIG.laps)
+        ? createValleyChallenges(lapLength, RUSH_CONFIG.laps)
         : null;
       // Advance the race simulation before rendering each frame.
       function updateRace(now: number, dt: number) {
@@ -1932,7 +1966,7 @@ export function TrackRush({
           if (ready === 0) started.current = true;
         }
 
-        const raceDistance = RUSH_CONFIG.lapLength * RUSH_CONFIG.laps;
+        const raceDistance = lapLength * RUSH_CONFIG.laps;
         const active =
           started.current &&
           !paused.current &&
@@ -1990,7 +2024,7 @@ export function TrackRush({
 
         // Camera and visible terrain chunks.
         const z = preview
-          ? Math.max(4, (route.bridges[0] ?? route.tunnels[0] ?? 25) - route.span - 8)
+          ? Math.max(4, ((world === 'valley' ? VALLEY_BRIDGES[0] : route.bridges[0]) ?? route.tunnels[0] ?? 25) - route.span - 8)
           : 4 + distance;
         if (!preview) {
           const index = Math.floor(z / length);
@@ -2227,7 +2261,7 @@ export function TrackRush({
       cancelled = true;
       dispose();
     };
-  }, [world, preview, round, durationSeconds, carPreviewColor]);
+  }, [world, preview, round, durationSeconds, carPreviewColor, lapLength]);
   useEffect(() => {
     if (preview) return;
     const gameUrl = window.location.href;
@@ -2281,7 +2315,7 @@ export function TrackRush({
   }, [hud.done, hud.distance, world, preview]);
   useEffect(() => {
     if (preview) return;
-    const lap = Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / RUSH_CONFIG.lapLength));
+    const lap = Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / lapLength));
     if (lap > lastCelebratedLap.current) {
       lastCelebratedLap.current = lap;
       setCelebration({ lap, finished: lap === RUSH_CONFIG.laps });
@@ -2302,6 +2336,7 @@ export function TrackRush({
     countdown,
     hud,
     challenge: challengeHud,
+    lapLength,
   });
 
   if (preview && snapshot)
@@ -2464,7 +2499,7 @@ export function TrackRush({
             [t('SPEED'), Math.round(hud.speed * 3.6) + ' ' + km],
             [
               t('LAP'),
-              Math.min(RUSH_CONFIG.laps, 1 + Math.floor(hud.distance / RUSH_CONFIG.lapLength)) +
+              Math.min(RUSH_CONFIG.laps, 1 + Math.floor(hud.distance / lapLength)) +
                 '/' +
                 RUSH_CONFIG.laps,
             ],
@@ -2602,7 +2637,7 @@ export function TrackRush({
                   style={{
                     height: '100%',
                     width:
-                      Math.max(0, Math.min(100, (hud.distance / RUSH_CONFIG.lapLength - i) * 100)) +
+                      Math.max(0, Math.min(100, (hud.distance / lapLength - i) * 100)) +
                       '%',
                     background: '#ffffffdd',
                   }}
@@ -2646,7 +2681,7 @@ export function TrackRush({
               {hud.done
                 ? challengeHud?.failure
                   ? (ar ? 'انتهت المحاولة' : 'Attempt ended')
-                  : hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
+                  : hud.distance >= lapLength * RUSH_CONFIG.laps
                   ? t('🏆 Race complete!')
                   : t('Time is up')
                 : confirmExit ? (ar ? 'تخرج من اللعبة؟' : 'Exit the game?') : t('Paused')}
@@ -2665,7 +2700,7 @@ export function TrackRush({
             {hud.done && (
               <p>
                 {Math.round(hud.distance)} {meter} · {Math.round(hud.peak * 3.6)} {km} {t('max')} ·{' '}
-                {Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / RUSH_CONFIG.lapLength))}/
+                {Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / lapLength))}/
                 {RUSH_CONFIG.laps} {t('laps')}
               </p>
             )}

@@ -27,9 +27,11 @@ export const challengeDuration: Record<ValleyChallengeKind, number> = {
 export function createValleyChallenges(lapLength: number, laps: number): ValleyChallenges {
   const events: ValleyChallenge[] = [];
   for (let lap = 0; lap < laps; lap++) {
-    [95, 215, 335].forEach((offset, index) => {
+    // Positions are on the flat sections between bridge ramps and tunnels.
+    const offsets = [[300, 660], [310, 650], [320, 650]][lap % 3];
+    offsets.forEach((offset, index) => {
       events.push({
-        kind: kinds[(lap * 3 + index) % kinds.length],
+        kind: kinds[(lap * 2 + index) % kinds.length],
         distance: lap * lapLength + offset,
         startedAt: null,
         stoppedFor: 0,

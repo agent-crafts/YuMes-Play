@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { VALLEY_LAP_LENGTH, VALLEY_BRIDGES, VALLEY_BRIDGE_RAMP, VALLEY_TUNNELS, valleyRoad } from '../src/games/track-rush/valleyRoute.ts';
 import assert from 'node:assert/strict';
 import {
   advanceValleyChallenges,
@@ -9,7 +10,7 @@ import {
 
 for (const kind of ['pedestrians', 'deer', 'signal', 'rail']) {
   function single() {
-    const state = createValleyChallenges(400, 3);
+    const state = createValleyChallenges(VALLEY_LAP_LENGTH, 3);
     state.events = [
       { kind, distance: 95, startedAt: null, stoppedFor: 0, waited: false, passed: false },
     ];
@@ -45,8 +46,27 @@ for (const kind of ['pedestrians', 'deer', 'signal', 'rail']) {
 }
 
 test('all four kinds appear across three laps', () => {
-  const state = createValleyChallenges(400, 3);
-  assert.equal(state.events.length, 9);
+  const state = createValleyChallenges(VALLEY_LAP_LENGTH, 3);
+  assert.equal(state.events.length, 6);
   assert.equal(new Set(state.events.map((e) => e.kind)).size, 4);
-  assert.equal(new Set(state.events.map((e) => e.distance)).size, 9);
+  assert.equal(new Set(state.events.map((e) => e.distance)).size, 6);
+});
+
+test('two crossings per lap, clear of bridge ramps and tunnels', () => {
+  const { events } = createValleyChallenges(VALLEY_LAP_LENGTH, 3);
+  for (let lap = 0; lap < 3; lap++)
+    assert.equal(events.filter(e => Math.floor(e.distance / VALLEY_LAP_LENGTH) === lap).length, 2);
+  for (const e of events) {
+    const z = 9.8 + e.distance;
+    for (const bridge of VALLEY_BRIDGES)
+      assert.ok(Math.abs(z - bridge) > VALLEY_BRIDGE_RAMP + 12);
+    for (const tunnel of VALLEY_TUNNELS)
+      assert.ok(Math.abs(z - tunnel) > 20);
+  }
+});
+
+test('laps have distinct road geometry and smooth joins', () => {
+  const samples = [0, 1, 2].map(lap => [75, 180, 300, 440, 610, 730].map(z => valleyRoad(z + lap * VALLEY_LAP_LENGTH)));
+  assert.equal(new Set(samples.map(s => JSON.stringify(s))).size, 3);
+  for (const z of [800, 1600]) assert.ok(Math.abs(valleyRoad(z-.01) - valleyRoad(z+.01)) < .02);
 });

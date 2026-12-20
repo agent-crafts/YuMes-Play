@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CarColorPicker } from './CarColorPicker';
 import { readCarColor, saveCarColor } from './carColor';
 import { trackText } from './i18n';
-import { RUSH_CONFIG } from './config';
+import { RUSH_CONFIG, trackLapLength } from './config';
 import { TrackRush } from './TrackRush';
 import {
   Bookmark,
@@ -356,7 +356,7 @@ export { TrackRushCardArt };
 function isAdventureCompleted(world: string): boolean {
   try {
     return Number(localStorage.getItem('rush-best-' + world) || 0) >=
-      RUSH_CONFIG.lapLength * RUSH_CONFIG.laps;
+      trackLapLength(world) * RUSH_CONFIG.laps;
   } catch {
     return false;
   }

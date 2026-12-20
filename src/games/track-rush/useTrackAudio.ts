@@ -4,6 +4,7 @@ import type { ValleyNotice } from './valleyChallenges';
 
 interface AudioInputs {
   preview: boolean;
+  lapLength: number;
   soundRef: RefObject<boolean>;
   speedAudio: RefObject<number>;
   throttle: RefObject<boolean>;
@@ -16,6 +17,7 @@ interface AudioInputs {
 
 export function useTrackAudio({
   preview,
+  lapLength,
   soundRef,
   speedAudio,
   throttle,
@@ -164,21 +166,21 @@ export function useTrackAudio({
 
   useEffect(() => {
     if (preview) return;
-    const lap = Math.floor(hud.distance / RUSH_CONFIG.lapLength);
+    const lap = Math.floor(hud.distance / lapLength);
     if (lap > previousLap.current && !hud.done) cue([523, 659, 784]);
     previousLap.current = lap;
-  }, [hud.distance, hud.done, preview]);
+  }, [hud.distance, hud.done, preview, lapLength]);
 
   useEffect(() => {
     if (!preview && hud.done) {
       cue(
-        hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
+        hud.distance >= lapLength * RUSH_CONFIG.laps
           ? [523, 659, 784, 1047]
           : [440, 330],
         0.22,
       );
     }
-  }, [hud.done, preview]);
+  }, [hud.done, hud.distance, preview, lapLength]);
 
   useEffect(() => {
     if (preview || !challenge || hud.done) return;
