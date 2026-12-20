@@ -470,7 +470,7 @@ export function TrackRush({
       const carFrame = new Float32Array(
         carData.length + wheelData.reduce((n, w) => n + w.length, 0),
       );
-      const chunks = new Map<number, { buffer: WebGLBuffer; count: number }>();
+      const chunks = new Map<number, { buffer: WebGLBuffer; count: number }[]>();
       const globalRoad = road,
         globalHeight = height,
         globalDeck = deck;
@@ -1867,11 +1867,27 @@ export function TrackRush({
                 );
           }
         }
-        const buffer = gl.createBuffer()!;
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-        chunks.set(index, { buffer, count: data.length / 9 });
+        const batches: { buffer: WebGLBuffer; count: number }[] = [];
+        // Keep each upload small and aligned to complete triangles.
+        const batchSize = 9 * 3 * 8192;
+        let complete = false;
+        try {
+        for (let start = 0; start < data.length; start += batchSize) {
+          const end = Math.min(data.length, start + batchSize);
+          const buffer = gl.createBuffer()!;
+          const vertices = new Float32Array(end - start);
+          for (let i = start; i < end; i++) vertices[i - start] = data[i];
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+          batches.push({ buffer, count: vertices.length / 9 });
+          yield;
+        }
+        chunks.set(index, batches);
+        complete = true;
         data.length = 0;
+        } finally {
+          if (!complete) for (const batch of batches) gl.deleteBuffer(batch.buffer);
+        }
       };
       const view = gl.getUniformLocation(program, 'view'),
         eye = gl.getUniformLocation(program, 'eye'),
@@ -2055,7 +2071,7 @@ export function TrackRush({
           }
           for (const [k, v] of chunks)
             if (k < index - 1) {
-              gl.deleteBuffer(v.buffer);
+              for (const batch of v) gl.deleteBuffer(batch.buffer);
               chunks.delete(k);
             }
         }
@@ -2162,7 +2178,7 @@ export function TrackRush({
           1.65 - (0.16 * velocity) / RUSH_CONFIG.maxSpeed,
         );
         gl.uniform1f(gl.getUniformLocation(program, 'wind'), 1);
-        for (const chunk of chunks.values()) {
+        for (const batches of chunks.values()) for (const chunk of batches) {
           gl.bindBuffer(gl.ARRAY_BUFFER, chunk.buffer);
           for (const [i, name] of ['p', 'n', 'c'].entries()) {
             const loc = gl.getAttribLocation(program, name);
@@ -2247,7 +2263,9 @@ export function TrackRush({
       };
       dispose = () => {
         cancelAnimationFrame(frame);
-        for (const chunk of chunks.values()) gl.deleteBuffer(chunk.buffer);
+        pendingChunk?.job.return();
+        pendingChunk = null;
+        for (const batches of chunks.values()) for (const chunk of batches) gl.deleteBuffer(chunk.buffer);
         chunks.clear();
         gl.deleteBuffer(carBuffer);
         gl.deleteBuffer(valleyBuffer);
