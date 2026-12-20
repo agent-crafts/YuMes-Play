@@ -1779,6 +1779,9 @@ export function TrackRush({
         chunks.set(index, { buffer, count: data.length / 9 });
         data.length = 0;
       };
+      const view = gl.getUniformLocation(program, 'view'),
+        eye = gl.getUniformLocation(program, 'eye'),
+        aspect = gl.getUniformLocation(program, 'aspect');
       if (carPreviewColor) {
         canvas.width = 480;
         canvas.height = 250;
@@ -1843,9 +1846,6 @@ export function TrackRush({
         space ? 0.23 : ocean ? 0.72 : forest ? 0.72 : 0.91,
         1,
       );
-      const view = gl.getUniformLocation(program, 'view'),
-        eye = gl.getUniformLocation(program, 'eye'),
-        aspect = gl.getUniformLocation(program, 'aspect');
       let frame = 0,
         start = 0,
         last = 0,
