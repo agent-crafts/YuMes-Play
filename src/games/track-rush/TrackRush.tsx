@@ -306,44 +306,64 @@ export function TrackRush({
         panel(carData, a[0], a[1], a[2], a[3], col);
         panel(carData, b[3], b[2], b[1], b[0], col);
       };
-      // Compact adventure pickup: tapered body, separate cab and recessed cargo bed.
+      // Compact open-cabin buggy with a tubular roll cage.
       const paint: V = [0.045, 0.38, 0.83];
       const trim: V = [0.055, 0.075, 0.105];
-      const glass: V = [0.12, 0.25, 0.36];
-      shell(
-        [
-          [-1.85, 0.73, 0.34, 0.78, 0.76],
-          [-1.65, 0.88, 0.28, 0.91, 0.85],
-          [-0.65, 0.91, 0.28, 0.88, 0.86],
-          [0.85, 0.9, 0.28, 0.85, 0.82],
-          [1.65, 0.8, 0.32, 0.76, 0.72],
-          [1.83, 0.68, 0.38, 0.65, 0.64],
-        ],
-        paint,
-      );
-      shell(
-        [
-          [-0.65, 0.76, 0.82, 0.61, 1.35],
-          [-0.45, 0.76, 0.82, 0.65, 1.48],
-          [0.35, 0.73, 0.82, 0.61, 1.46],
-          [0.95, 0.69, 0.79, 0.57, 0.84],
-        ],
-        glass,
-      );
-      boxMesh(carData, 0, 1.46, -0.04, 1.25, 0.065, 0.82, paint);
-      boxMesh(carData, 0, 0.86, -1.18, 1.42, 0.035, 0.99, trim);
-      boxMesh(carData, 0, 0.85, -1.77, 1.55, 0.22, 0.13, paint);
-      boxMesh(carData, 0, 0.31, -1.86, 1.48, 0.14, 0.12, trim);
-      boxMesh(carData, 0, 0.34, 1.78, 1.42, 0.12, 0.12, trim);
+      const silver: V = [0.55, 0.61, 0.69];
+      const tube = (a: V, b: V, radius: number, color: V) => {
+        const axis = unit(sub(b, a));
+        const u = unit(cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+        const v = cross(axis, u);
+        const point = (p: V, t: number): V => [
+          p[0] + radius * (u[0] * Math.cos(t) + v[0] * Math.sin(t)),
+          p[1] + radius * (u[1] * Math.cos(t) + v[1] * Math.sin(t)),
+          p[2] + radius * (u[2] * Math.cos(t) + v[2] * Math.sin(t)),
+        ];
+        for (let j = 0; j < 12; j++) {
+          const t = j * Math.PI / 6, next = (j + 1) * Math.PI / 6;
+          panel(carData, point(a, t), point(a, next), point(b, next), point(b, t), color);
+          face(carData, a, point(a, next), point(a, t), color);
+          face(carData, b, point(b, t), point(b, next), color);
+        }
+      };
+      shell([
+        [-1.62, 0.67, 0.32, 0.76, 0.68],
+        [-1.42, 0.86, 0.28, 0.89, 0.83],
+        [-0.76, 0.86, 0.28, 0.82, 0.84],
+        [-0.45, 0.68, 0.28, 0.67, 0.49],
+        [0.48, 0.68, 0.28, 0.67, 0.49],
+        [0.82, 0.86, 0.28, 0.84, 0.77],
+        [1.42, 0.84, 0.32, 0.78, 0.67],
+        [1.65, 0.64, 0.38, 0.62, 0.58],
+      ], paint);
+      boxMesh(carData, 0, 0.29, -1.65, 1.55, 0.19, 0.18, trim);
+      boxMesh(carData, 0, 0.32, -1.75, 0.77, 0.12, 0.08, silver);
+      boxMesh(carData, 0, 0.33, 1.62, 1.4, 0.13, 0.15, trim);
       for (const side of [-1, 1]) {
-        boxMesh(carData, side * 0.79, 0.85, -1.19, 0.16, 0.23, 1.04, paint);
-        boxMesh(carData, side * 0.79, 0.91, 0.57, 0.17, 0.12, 0.19, trim);
-        boxMesh(carData, side * 0.65, 0.64, -1.87, 0.26, 0.15, 0.06, [1, 0.06, 0.035]);
-        boxMesh(carData, side * 0.57, 0.53, 1.81, 0.3, 0.1, 0.08, [0.94, 0.98, 1]);
-        boxMesh(carData, side * 0.16, 1.525, -0.04, 0.11, 0.012, 0.78, [0.92, 0.96, 1]);
-        boxMesh(carData, side * 0.16, 0.825, 1.03, 0.11, 0.012, 0.32, [0.92, 0.96, 1]);
+        const x = side * 0.57;
+        tube([x, 0.79, -1.08], [x, 1.48, -0.48], 0.065, trim);
+        tube([x, 1.48, -0.48], [x, 1.43, 0.35], 0.065, trim);
+        tube([x, 1.43, 0.35], [x, 0.75, 0.93], 0.065, trim);
+        boxMesh(carData, side * 0.29, 0.48, -0.05, 0.42, 0.13, 0.48, trim);
+        boxMesh(carData, side * 0.29, 0.57, -0.32, 0.42, 0.43, 0.13, trim);
+        boxMesh(carData, side * 0.61, 0.57, -1.64, 0.29, 0.17, 0.055, [1, 0.06, 0.035]);
+        boxMesh(carData, side * 0.15, 0.842, -0.98, 0.12, 0.012, 0.42, [0.94, 0.96, 1]);
+        boxMesh(carData, side * 0.15, 0.49, -1.64, 0.12, 0.18, 0.025, [0.94, 0.96, 1]);
+        tube([side * 0.43, 0.29, -1.63], [side * 0.43, 0.29, -1.83], 0.075, silver);
+        for (const z of [-1.08, 1.08]) {
+          for (let j = 0; j < 8; j++) {
+            const a = j * Math.PI / 8, b = (j + 1) * Math.PI / 8;
+            const point = (xx: number, t: number, radius: number): V => [xx, 0.37 + radius * Math.sin(t), z + radius * Math.cos(t)];
+            panel(carData, point(side * 0.72, a, 0.45), point(side * 1.03, a, 0.45), point(side * 1.03, b, 0.45), point(side * 0.72, b, 0.45), trim);
+          }
+        }
       }
-      boxMesh(carData, 0, 0.48, -1.94, 0.35, 0.12, 0.025, [0.92, 0.94, 0.98]);
+      tube([-0.57, 1.48, -0.48], [0.57, 1.48, -0.48], 0.065, trim);
+      tube([-0.57, 1.43, 0.35], [0.57, 1.43, 0.35], 0.065, trim);
+      for (const x of [-0.34, 0, 0.34]) {
+        tube([x, 1.56, -0.52], [x, 1.56, -0.39], 0.095, trim);
+        tube([x, 1.56, -0.53], [x, 1.56, -0.52], 0.073, [1, 0.67, 0.16]);
+      }
       for (let k = 0; k < 4; k++) {
         const out: number[] = [];
         for (let j = 0; j < 20; j++) {
@@ -1960,7 +1980,7 @@ export function TrackRush({
             base: V = [road(cz), deck(cz) + 0.12, cz];
           let at = 0;
           const emit = (data: number[], wheel = -1) => {
-            const vehicleScale = 0.74;
+            const vehicleScale = 0.59;
             const angle = distance / (0.37 * vehicleScale),
               cs = Math.cos(angle),
               sn = Math.sin(angle);
@@ -1974,7 +1994,7 @@ export function TrackRush({
                 ny = nn;
                 x += (wheel % 2 ? 1 : -1) * 0.85;
                 y = yy + 0.37;
-                z = zz + (wheel < 2 ? -1.23 : 1.23);
+                z = zz + (wheel < 2 ? -1.08 : 1.08);
               }
               for (let k = 0; k < 3; k++)
                 carFrame[at++] = base[k] + vehicleScale * (side[k] * x + vertical[k] * y + forward[k] * z);
