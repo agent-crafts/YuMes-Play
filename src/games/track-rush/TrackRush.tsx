@@ -2169,6 +2169,8 @@ export function TrackRush({
       setConfirmExit(true);
     };
     const onBack = () => {
+      // Hash navigation can also emit popstate, including when exiting the game.
+      if (window.location.href !== gameUrl) return;
       guard();
       confirm();
     };
