@@ -370,7 +370,14 @@ export function TrackRush({
       boxMesh(carData, 0, 0.29, -1.65, 1.55, 0.19, 0.18, trim);
       boxMesh(carData, 0, 0.32, -1.75, 0.77, 0.12, 0.08, silver);
       boxMesh(carData, 0, 0.33, 1.62, 1.4, 0.13, 0.15, trim);
+      // Front headlights, inset lenses and the central grille.
+      boxMesh(carData, 0, 0.46, 1.67, 0.48, 0.12, 0.07, trim);
+      for (const y of [0.485, 0.535])
+        boxMesh(carData, 0, y, 1.712, 0.38, 0.012, 0.012, silver);
       for (const side of [-1, 1]) {
+        boxMesh(carData, side * 0.44, 0.45, 1.67, 0.34, 0.16, 0.075, trim);
+        boxMesh(carData, side * 0.44, 0.475, 1.714, 0.27, 0.11, 0.025, [1, 0.94, 0.75]);
+        boxMesh(carData, side * 0.44, 0.49, 1.731, 0.21, 0.035, 0.012, [1, 1, 0.94]);
         boxMesh(carData, side * 0.72, 0.79, -1.04, 0.14, 0.20, 0.94, paint);
         boxMesh(carData, side * 0.76, 0.99, 0.55, 0.20, 0.13, 0.16, trim);
         boxMesh(carData, side * 0.15, 1.432, 0.03, 0.11, 0.012, 0.57, [0.94, 0.96, 1]);
