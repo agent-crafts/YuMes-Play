@@ -43,13 +43,13 @@ export function CarColorPicker({
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       aria-labelledby="car-color-title"
-      style={{ width: 'min(92vw, 390px)', maxHeight: '90vh', overflow: 'auto', border: '1px solid #82948a66', borderRadius: 18, padding: 18, color: 'inherit', background: 'var(--surface, #e8f0e8)' }}
+      style={{ width: 'min(92vw, 440px)', maxHeight: '90vh', overflow: 'auto', border: '1px solid #82948a66', borderRadius: 18, padding: 18, color: 'inherit', background: 'var(--surface, #e8f0e8)' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <h2 id="car-color-title" style={{ fontSize: 20, margin: 0 }}>{ar ? 'لون العربية' : 'Car color'}</h2>
         <button type="button" onClick={onClose} aria-label={ar ? 'إغلاق' : 'Close'} style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer', padding: 6 }}><X size={20} /></button>
       </div>
-      <div style={{ background: 'linear-gradient(#b5dceb, #c8d9b0)', borderRadius: 12, margin: '12px 0', overflow: 'hidden', aspectRatio: '480 / 250' }}>
+      <div style={{ background: 'linear-gradient(#b5dceb, #c8d9b0)', borderRadius: 14, margin: '12px 0', overflow: 'hidden', aspectRatio: '480 / 250', border: '1px solid #82948a55' }}>
         <TrackRush ar={ar} onExit={() => {}} preview carPreviewColor={selected} />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '14px 0' }}>
