@@ -11,7 +11,7 @@ let previewQueue: Promise<void> = Promise.resolve();
 const valleyRoad = (z: number) => 9 * Math.sin(z * 0.032) + 4 * Math.sin(z * 0.071);
 const valleyHeight = (x: number, z: number) =>
   1.3 * Math.sin(z * 0.036) +
-  Math.min(1, Math.max(0, (Math.abs(x - valleyRoad(z)) - 5) / 13)) *
+  Math.min(1, Math.max(0, (Math.abs(x - valleyRoad(z)) - 9) / 16)) *
     (3 + 2 * Math.sin(x * 0.12 + z * 0.04) + 2 * Math.cos(z * 0.09 - x * 0.08));
 export function TrackRush({
   ar,
@@ -1626,9 +1626,11 @@ export function TrackRush({
               }
             }
           }
+          // Keep the distant hills outside the road corridor, including bends.
           for (let i = 0; i < 14; i++) {
-            const x = -130 + i * 20,
-              z = 185 + rand() * 35;
+            const z = -15 + i * 18 + rand() * 8,
+              side = i % 2 === 0 ? -1 : 1,
+              x = road(z) + side * (60 + rand() * 18);
             ellipsoid(x, 4, z, 25, 15 + rand() * 20, 24, [0.35, 0.54, 0.48]);
           }
           for (let i = 0; i < 13; i++) {
