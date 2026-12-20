@@ -4,6 +4,7 @@ import { RUSH_CONFIG } from './config';
 import { trackText, type TrackTextKey } from './i18n';
 import { cross, dot, sub, unit, type V } from './math';
 import { useTrackAudio } from './useTrackAudio';
+import { carColorRgb, readCarColor } from './carColor';
 
 const previewCache = new Map<string, string>();
 let previewQueue: Promise<void> = Promise.resolve();
@@ -307,7 +308,7 @@ export function TrackRush({
         panel(carData, b[3], b[2], b[1], b[0], col);
       };
       // Compact closed-cabin pickup with rounded fenders.
-      const paint: V = [0.045, 0.38, 0.83];
+      const paint: V = carColorRgb(readCarColor());
       const trim: V = [0.055, 0.075, 0.105];
       const silver: V = [0.55, 0.61, 0.69];
       const tube = (a: V, b: V, radius: number, color: V) => {
