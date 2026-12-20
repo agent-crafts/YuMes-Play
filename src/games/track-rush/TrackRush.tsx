@@ -466,6 +466,7 @@ export function TrackRush({
         wheelData.push(out);
       }
       const carBuffer = gl.createBuffer()!;
+      const valleyBuffer = gl.createBuffer()!;
       const carFrame = new Float32Array(
         carData.length + wheelData.reduce((n, w) => n + w.length, 0),
       );
@@ -1929,6 +1930,7 @@ export function TrackRush({
         gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 9);
         dispose = () => {
           gl.deleteBuffer(carBuffer);
+          gl.deleteBuffer(valleyBuffer);
           gl.deleteBuffer(skyBuffer);
           gl.deleteProgram(skyProgram);
           gl.deleteShader(skyVS);
@@ -2151,10 +2153,10 @@ export function TrackRush({
           gl.drawArrays(gl.TRIANGLES, 0, chunk.count);
         }
         gl.uniform1f(gl.getUniformLocation(program, 'wind'), 0);
-        const drawTransient = (vertices: number[]) => {
+        const drawTransient = (vertices: number[], buffer = carBuffer, upload = true) => {
           if (!vertices.length) return;
-          gl.bindBuffer(gl.ARRAY_BUFFER, carBuffer);
-          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          if (upload) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
           for (const [i, name] of ['p', 'n', 'c'].entries()) {
             const loc = gl.getAttribLocation(program, name);
             gl.enableVertexAttribArray(loc);
@@ -2167,8 +2169,10 @@ export function TrackRush({
           if (elapsed - valleyMeshAt >= 0.05 || valleyMeshAt === -Infinity) {
             valleyMesh = buildValleyScenery(challenges, distance, elapsed, road, deck, height);
             valleyMeshAt = elapsed;
+            gl.bindBuffer(gl.ARRAY_BUFFER, valleyBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(valleyMesh), gl.DYNAMIC_DRAW);
           }
-          drawTransient(valleyMesh);
+          drawTransient(valleyMesh, valleyBuffer, false);
         }
         if (!preview && weather > .15) {
           drawTransient(weatherMesh(cz, seconds, weather, snow, road, deck));
@@ -2227,6 +2231,7 @@ export function TrackRush({
         for (const chunk of chunks.values()) gl.deleteBuffer(chunk.buffer);
         chunks.clear();
         gl.deleteBuffer(carBuffer);
+        gl.deleteBuffer(valleyBuffer);
         gl.deleteBuffer(skyBuffer);
         gl.deleteProgram(skyProgram);
         gl.deleteShader(skyVS);
