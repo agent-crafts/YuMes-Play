@@ -475,7 +475,7 @@ export function TrackRushProfile({
               <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
             </button>
           </div>
-          <p>{trackText(ar, 'Little roads. Big adventures. Explore colorful 3D worlds.')}</p>
+          <p>{trackText(ar, 'Drive your car and discover new roads and worlds.')}</p>
           <div className="rp-actions">
             <button type="button" className="rp-color" onClick={() => setColorPickerOpen(true)}>
               <Palette size={16} />
