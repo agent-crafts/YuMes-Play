@@ -422,13 +422,13 @@ export function TrackRushProfile({
  .rp-meta-top{gap:8px;margin-bottom:4px}
  .rp-copy h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:0}
  .rp-save{display:grid;place-items:center;border:0;background:transparent;color:inherit;padding:8px;flex-shrink:0}
- .rp-copy p{font-size:13px;line-height:1.5;color:inherit;opacity:.8;margin:6px 0 12px}
+ .rp-copy p{font-size:13px;line-height:1.5;color:inherit;opacity:.8;margin:0}
  .rp-facts{gap:6px;margin:0 0 14px}
  .rp-facts span{border-color:#82948a55;padding:3px 8px;font-size:11px}
  .rp-play{width:auto;min-height:42px;padding:9px 22px;border-radius:10px;gap:7px;font-size:14px}
  .rp-play svg{width:16px;height:16px}
  .rp-tools{display:flex;align-items:center;gap:2px;flex-shrink:0}
- .rp-palette{display:grid;place-items:center;width:38px;height:38px;padding:5px;border:1px solid #82948a66;border-radius:10px;background:var(--surface, #315e46);cursor:pointer}
+ .rp-palette{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;background:transparent;cursor:pointer}
  .rp-color{min-height:34px;padding:6px 12px;border-radius:9px;font-size:13px;gap:6px;cursor:pointer}
  .rp-color{display:inline-flex;align-items:center;justify-content:center;border:1px solid #82948a66;background:transparent;color:inherit;font:inherit;font-size:13px}
  .rp-color-swatch{width:12px;height:12px;border-radius:50%;border:1px solid #82948a88}
