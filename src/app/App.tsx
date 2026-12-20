@@ -25,6 +25,8 @@ import { Brand } from '../components/Brand';
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
+import { InstallBanner } from '../components/InstallBanner';
+import { dismissInstallSuggestion, isInstallSuggestionDismissed } from '../core/installSuggestion';
 import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
 import { LanguagePicker } from '../components/LanguagePicker';
@@ -95,6 +97,7 @@ export function App() {
   };
   const [panel, setPanel] = useState<'install' | 'themes' | 'language' | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
+  const [installDismissed, setInstallDismissed] = useState(() => isInstallSuggestionDismissed());
   const [standalone, setStandalone] = useState(
     () =>
       matchMedia('(display-mode: standalone)').matches ||
@@ -304,6 +307,12 @@ export function App() {
           </div>
         </header>
         <main className="content" id="main">
+          {!standalone && !installDismissed && page === 'home' && (
+            <InstallBanner ar={ar} onInstall={() => void install()} onDismiss={() => {
+              dismissInstallSuggestion();
+              setInstallDismissed(true);
+            }} />
+          )}
           {needRefresh && (
             <div className="update-banner" role="status">
               {t.update}
