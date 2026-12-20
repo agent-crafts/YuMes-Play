@@ -474,7 +474,7 @@ export function TrackRush({
       const globalRoad = road,
         globalHeight = height,
         globalDeck = deck;
-      const buildChunk = (index: number) => {
+      const buildChunk = function* (index: number): Generator<void, void, unknown> {
         const offset = index * length;
         const road = (z: number) => globalRoad(z + offset),
           height = (x: number, z: number) => globalHeight(x, z + offset),
@@ -503,7 +503,7 @@ export function TrackRush({
         };
         const ground = (x: number, z: number): V => [x, height(x, z), z];
         for (let z = -20; z < 240; z += 2)
-          for (let x = -80; x < 80; x += 2) {
+          for (let x = -80; x < 80; x += 2) { yield; 
             const k = 0.91 + rand() * 0.13;
             quad(
               ground(x, z),
@@ -556,7 +556,7 @@ export function TrackRush({
           !urban &&
           !fantasy
         )
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -4.6, 4.6, [0.66, 0.58, 0.42]);
             strip(z, -3.9, 3.9, [0.31 + rand() * 0.015, 0.34, 0.36], 0.08);
             for (const x of [-3.65, 3.5]) strip(z, x, x + 0.15, [0.92, 0.89, 0.76], 0.1);
@@ -756,7 +756,7 @@ export function TrackRush({
               block(x + 0.3, z + 0.3, 0.65, 0.65, 0.65, [0.77, 0.43, 0.25], h + 0.45);
             }
           };
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -5.5, 5.5, city ? [0.93, 0.83, 0.68] : [0.82, 0.72, 0.46]);
             strip(z, -3.7, 3.7, city ? [0.4, 0.45, 0.49] : [0.78, 0.6, 0.37], 0.08);
             if (city) {
@@ -770,7 +770,7 @@ export function TrackRush({
               gold: V = [1, 0.81, 0.25],
               purple: V = [0.62, 0.4, 0.91],
               cyan: V = [0.29, 0.89, 0.94];
-            for (let z = -20; z < 239; z++) {
+            for (let z = -20; z < 239; z++) { yield; 
               strip(
                 z,
                 -5,
@@ -798,7 +798,7 @@ export function TrackRush({
               if (z % 6 < 3) strip(z, -0.08, 0.08, white, 0.17);
             }
             for (let z = 10; z < 230; z += 12)
-              for (const side of [-1, 1]) {
+              for (const side of [-1, 1]) { yield; 
                 const x = road(z) + side * (7 + rand() * 3);
                 if (candy) {
                   const h = 3 + rand() * 2;
@@ -918,7 +918,7 @@ export function TrackRush({
           } else if (urban) {
             const stone: V = [0.86, 0.75, 0.57],
               blue: V = [0.22, 0.7, 0.84];
-            for (let z = -20; z < 239; z++) {
+            for (let z = -20; z < 239; z++) { yield; 
               strip(z, -5, 5, alpine ? [0.77, 0.73, 0.63] : stone, 0.11);
               strip(z, -3.5, 3.5, arabian ? [0.78, 0.61, 0.43] : [0.39, 0.44, 0.48], 0.13);
               if (arabian) {
@@ -926,7 +926,7 @@ export function TrackRush({
                   strip(z, -3.5 + j, 0.04 - 3.5 + j, [0.64, 0.49, 0.34], 0.14);
               } else if (z % 8 < 4) strip(z, -0.06, 0.06, white, 0.15);
             }
-            for (let z = 10; z < 230; z += 16) {
+            for (let z = 10; z < 230; z += 16) { yield; 
               const x = road(z);
               if (coastal) {
                 house(x - 13, z, 6, 8, 4 + rand() * 3, colors[Math.floor(rand() * 6)], true);
@@ -1021,7 +1021,7 @@ export function TrackRush({
                 slab(16 + rand() * 30, z, 2 + rand() * 3, 0.13, 0.1, [0.72, 0.93, 0.96]);
             }
             if (alpine) {
-              for (let i = 0; i < 18; i++) {
+              for (let i = 0; i < 18; i++) { yield; 
                 const x = (i % 2 ? 1 : -1) * (35 + rand() * 20),
                   z = 20 + i * 13,
                   h = 14 + rand() * 12;
@@ -1030,7 +1030,7 @@ export function TrackRush({
               }
             }
             if (arabian) {
-              for (const z of [30, 90, 150]) {
+              for (const z of [30, 90, 150]) { yield; 
                 const x = road(z);
                 for (let j = 0; j < 12; j++) {
                   const a = (j * Math.PI) / 12,
@@ -1046,24 +1046,24 @@ export function TrackRush({
               }
             }
             if (future) {
-              for (let z = -20; z < 239; z++) {
+              for (let z = -20; z < 239; z++) { yield; 
                 block(road(z) + 7.5, z, 2, 1, 0.35, [0.74, 0.85, 0.9], 5.5);
                 block(road(z) + 8.3, z, 0.3, 1, 0.15, [0.26, 0.54, 0.71], 5.85);
               }
-              for (const z of [25, 85, 145]) {
+              for (const z of [25, 85, 145]) { yield; 
                 const x = road(z) + 8.5;
                 ellipsoid(x, 6.45, z, 0.85, 0.65, 3.5, white, 12);
                 ellipsoid(x, 6.65, z, 0.72, 0.38, 2.8, blue, 12);
               }
             }
           } else if (city) {
-            for (let z = 0; z < 230; z += 32) {
+            for (let z = 0; z < 230; z += 32) { yield; 
               slab(-65, z, 130, 5, 0.11, [0.4, 0.45, 0.49]);
               for (let j = 0; j < 8; j++)
                 slab(road(z) - 3.5 + j * 0.9, z + 5, 0.48, 1.8, 0.12, white);
             }
             for (let z = 10; z < 225; z += 32)
-              for (const side of [-1, 1]) {
+              for (const side of [-1, 1]) { yield; 
                 const x = road(z) + side * 10 - (side < 0 ? 6 : 0);
                 if (z % 64 === 10 && side === 1) {
                   slab(x - 2, z, 12, 16, 0.04, [0.88, 0.78, 0.6]);
@@ -1087,14 +1087,14 @@ export function TrackRush({
                   );
                 }
               }
-            for (let z = 9; z < 225; z += 32) {
+            for (let z = 9; z < 225; z += 32) { yield; 
               const x = road(z) + 8;
               bench(x, z + 3);
               hedge(x + 1, z + 13, 7);
               for (let j = 0; j < 4; j++) flowersAt(x + j * 0.65, z + 12);
             }
             for (let z = 8; z < 225; z += 8)
-              for (const side of [-1, 1]) {
+              for (const side of [-1, 1]) { yield; 
                 if (z % 32 < 7) continue;
                 const x = road(z) + side * 6.5;
                 tree(x, z, 0.75 + rand() * 0.25);
@@ -1106,12 +1106,12 @@ export function TrackRush({
               }
           } else {
             slab(15, -20, 13, 260, 0.07, [0.2, 0.71, 0.79]);
-            for (let z = -10; z < 235; z += 3) {
+            for (let z = -10; z < 235; z += 3) { yield; 
               slab(15, z, 0.55, 2, 0.09, [0.65, 0.91, 0.85]);
               slab(27.5, z, 0.5, 2, 0.09, [0.65, 0.91, 0.85]);
               if (z % 9 === 0) slab(17 + rand() * 8, z, 1.7, 0.13, 0.09, [0.69, 0.93, 0.92]);
             }
-            for (let z = 8; z < 230; z += 22) {
+            for (let z = 8; z < 230; z += 22) { yield; 
               for (let j = 0; j < 10; j++) {
                 const x = -42 + j * 3;
                 slab(x, z, 2.4, 17, 0.06, [0.29 + rand() * 0.18, 0.67 + rand() * 0.2, 0.18]);
@@ -1133,7 +1133,7 @@ export function TrackRush({
               flowersAt(x, z - 2);
               if (z % 44 === 8) house(-12, z + 7, 5, 6, 3.8, colors[2], true);
             }
-            for (let z = 12; z < 230; z += 10) {
+            for (let z = 12; z < 230; z += 10) { yield; 
               const x = road(z) - 6.5,
                 h = 4 + rand() * 2;
               branchMesh([x, 0, z], [x + 0.3, h, z], 0.2, 0.1, wood);
@@ -1151,7 +1151,7 @@ export function TrackRush({
               }
               flowersAt(x, z + 2);
             }
-            for (let z = 14; z < 225; z += 22) {
+            for (let z = 14; z < 225; z += 22) { yield; 
               const x = road(z) - 8;
               for (let j = 0; j < 7; j++) {
                 block(x, z + j * 0.65, 0.12, 0.12, 0.7, wood);
@@ -1160,7 +1160,7 @@ export function TrackRush({
               tree(x - 2, z + 3, 0.9);
               for (let j = 0; j < 5; j++) flowersAt(x - 1, z + j * 0.8);
             }
-            for (let z = 20; z < 225; z += 36) {
+            for (let z = 20; z < 225; z += 36) { yield; 
               const x = 21;
               const hull: V = [0.67, 0.36, 0.18];
               ellipsoid(x, 0.16, z, 0.75, 0.24, 2.2, hull, 10);
@@ -1168,7 +1168,7 @@ export function TrackRush({
               branchMesh([x, 0.35, z], [x, 3.3, z], 0.045, 0.035, wood);
               tri([x, 3.2, z], [x, 0.7, z], [x, 0.7, z + 1.7], white);
             }
-            for (const z of [35, 100, 165]) {
+            for (const z of [35, 100, 165]) { yield; 
               block(13, z, 17, 3, 0.35, [0.78, 0.57, 0.32], 0.12);
               for (let j = 0; j < 9; j++)
                 for (const side of [0, 1])
@@ -1176,7 +1176,7 @@ export function TrackRush({
               for (const side of [0, 1]) block(13, z + side * 2.8, 17, 0.12, 0.12, wood, 1.15);
             }
           }
-          for (let i = 0; i < 12; i++) {
+          for (let i = 0; i < 12; i++) { yield; 
             const x = -65 + rand() * 130,
               z = 35 + rand() * 180,
               y = 18 + rand() * 9;
@@ -1191,7 +1191,7 @@ export function TrackRush({
             [0.98, 0.88, 0.83],
             [0.96, 0.48, 0.24],
           ];
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -3.2, 3.2, [0.67, 0.51, 0.39]);
             strip(z, -2.75, 2.75, [0.88, 0.75, 0.62], 0.08);
             if (z % 2 === 0) strip(z, -2.75, 2.75, [0.77, 0.64, 0.52], 0.09);
@@ -1225,7 +1225,7 @@ export function TrackRush({
             }
             ellipsoid(x, h + 0.12 * s, z, s * 0.32, s * 0.22, s * 0.32, [0.96, 0.65, 0.13], 6);
           };
-          for (let i = 0; i < 220; i++) {
+          for (let i = 0; i < 220; i++) { yield; 
             const z = rand() * 230,
               side = rand() < 0.5 ? -1 : 1,
               offset = 3.8 + rand() * 12;
@@ -1238,12 +1238,12 @@ export function TrackRush({
               bloom(x, t, 0.13 + rand() * 0.3, col);
             }
           }
-          for (let i = 0; i < 42; i++) {
+          for (let i = 0; i < 42; i++) { yield; 
             const z = 6 + i * 5.2,
               side = i % 2 ? 1 : -1;
             bloom(road(z) + side * 4.5, z, 0.65 + rand() * 0.65, palette[i % 5]);
           }
-          for (const z of [30, 90, 150]) {
+          for (const z of [30, 90, 150]) { yield; 
             const x = road(z) + 10,
               y = height(x, z) + 0.15;
             ellipsoid(x, y, z, 5, 0.14, 6, [0.22, 0.67, 0.74], 16);
@@ -1274,7 +1274,7 @@ export function TrackRush({
               );
             }
           }
-          for (let i = 0; i < 55; i++) {
+          for (let i = 0; i < 55; i++) { yield; 
             const z = rand() * 230,
               x = road(z) - (14 + rand() * 15),
               y = height(x, z),
@@ -1293,7 +1293,7 @@ export function TrackRush({
               );
           }
         } else if (desert || snow) {
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             strip(z, -3.5, 3.5, desert ? [0.7, 0.46, 0.23] : [0.83, 0.9, 0.95]);
             strip(
               z,
@@ -1309,7 +1309,7 @@ export function TrackRush({
             }
           }
           if (desert) {
-            for (let i = 0; i < 95; i++) {
+            for (let i = 0; i < 95; i++) { yield; 
               const z = rand() * 235,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (7 + rand() * 30),
                 y = height(x, z),
@@ -1323,7 +1323,7 @@ export function TrackRush({
                   [0.63 + j * 0.055, 0.36 + j * 0.045, 0.19 + j * 0.03],
                 );
             }
-            for (const z of [24, 82, 145]) {
+            for (const z of [24, 82, 145]) { yield; 
               const x = road(z),
                 y = height(x, z);
               for (let j = 0; j < 12; j++) {
@@ -1338,7 +1338,7 @@ export function TrackRush({
                 );
               }
             }
-            for (let i = 0; i < 90; i++) {
+            for (let i = 0; i < 90; i++) { yield; 
               const z = rand() * 230,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (4.6 + rand() * 10),
                 y = height(x, z),
@@ -1362,7 +1362,7 @@ export function TrackRush({
               }
             }
           } else {
-            for (let i = 0; i < 100; i++) {
+            for (let i = 0; i < 100; i++) { yield; 
               const z = rand() * 240,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (15 + rand() * 48),
                 y = height(x, z),
@@ -1376,7 +1376,7 @@ export function TrackRush({
                 [0.94, 0.97, 1],
               );
             }
-            for (let i = 0; i < 150; i++) {
+            for (let i = 0; i < 150; i++) { yield; 
               const z = rand() * 235,
                 x = road(z) + (rand() < 0.5 ? -1 : 1) * (5 + rand() * 15),
                 y = height(x, z),
@@ -1395,7 +1395,7 @@ export function TrackRush({
                 );
               }
             }
-            for (let z = 0; z < 220; z += 3) {
+            for (let z = 0; z < 220; z += 3) { yield; 
               const side = 1,
                 x = road(z) + side * 3.3,
                 y = height(road(z), z);
@@ -1410,7 +1410,7 @@ export function TrackRush({
             }
           }
         } else if (island) {
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             const bridge = (z >= 32 && z < 48) || (z >= 105 && z < 122);
             strip(z, -3.1, 3.1, bridge ? [0.55, 0.34, 0.17] : [0.91, 0.78, 0.51], 0.06);
             strip(z, -2.65, 2.65, bridge ? [0.72, 0.49, 0.27] : [0.48, 0.51, 0.49], 0.1);
@@ -1431,7 +1431,7 @@ export function TrackRush({
               }
             } else if (z % 8 < 3) strip(z, -0.06, 0.06, [0.97, 0.91, 0.68], 0.12);
           }
-          for (let z = -20; z < 240; z += 2) {
+          for (let z = -20; z < 240; z += 2) { yield; 
             const a = road(z) + 7,
               b = road(z + 2) + 7;
             quad(
@@ -1449,7 +1449,7 @@ export function TrackRush({
               [0.67, 0.91, 0.86],
             );
           }
-          for (let i = 0; i < 125; i++) {
+          for (let i = 0; i < 125; i++) { yield; 
             const z = rand() * 235,
               x = road(z) - (5 + rand() * 22),
               y = height(x, z),
@@ -1486,14 +1486,14 @@ export function TrackRush({
               );
             }
           }
-          for (let i = 0; i < 80; i++) {
+          for (let i = 0; i < 80; i++) { yield; 
             const z = rand() * 230,
               x = road(z) - 4 - rand() * 12,
               y = height(x, z),
               s = 0.2 + rand() * 0.6;
             ellipsoid(x, y + s * 0.4, z, s, s * 0.55, s * 0.8, [0.36, 0.46, 0.29], 7);
           }
-          for (let i = 0; i < 8; i++) {
+          for (let i = 0; i < 8; i++) { yield; 
             const z = 40 + i * 27,
               x = road(z) + 35 + rand() * 25;
             ellipsoid(x, -1, z, 8 + rand() * 5, 3 + rand() * 2, 9, [0.77, 0.67, 0.42], 10);
@@ -1502,7 +1502,7 @@ export function TrackRush({
         } else if (forest) {
           const creek = (z: number) =>
             Math.abs(z - 23) < 3 || Math.abs(z - 85) < 3 || Math.abs(z - 145) < 3;
-          for (let z = -20; z < 239; z++) {
+          for (let z = -20; z < 239; z++) { yield; 
             if (creek(z)) {
               strip(z, -2.5, 2.5, [0.49, 0.3, 0.15], 0.18);
               strip(z, -2.45, 2.45, [0.65, 0.43, 0.24], 0.2);
@@ -1513,7 +1513,7 @@ export function TrackRush({
               strip(z, -2.15, 2.15, [0.62 + rand() * 0.05, 0.46, 0.29], 0.08);
             }
           }
-          for (const z of [23, 85, 145]) {
+          for (const z of [23, 85, 145]) { yield; 
             for (let x = -28; x < 28; x += 2) {
               const y = height(road(z), z) - 0.04;
               quad(
@@ -1541,7 +1541,7 @@ export function TrackRush({
               }
             }
           }
-          for (let i = 0; i < 420; i++) {
+          for (let i = 0; i < 420; i++) { yield; 
             const z = rand() * 235;
             if (creek(z)) continue;
             const x = road(z) + (rand() < 0.5 ? -1 : 1) * (4.1 + rand() * 30),
@@ -1558,7 +1558,7 @@ export function TrackRush({
               ]);
             }
           }
-          for (let i = 0; i < 230; i++) {
+          for (let i = 0; i < 230; i++) { yield; 
             const z = rand() * 230;
             if (creek(z)) continue;
             const x = road(z) + (rand() < 0.5 ? -1 : 1) * (3 + rand() * 8),
@@ -1578,7 +1578,7 @@ export function TrackRush({
               }
           }
         } else {
-          for (let i = 0; i < 185; i++) {
+          for (let i = 0; i < 185; i++) { yield; 
             const z = rand() * 235,
               x = road(z) + (rand() < 0.5 ? -1 : 1) * (8 + rand() * 48),
               y = height(x, z),
@@ -1617,14 +1617,14 @@ export function TrackRush({
               }
             }
           }
-          for (let i = 0; i < 105; i++) {
+          for (let i = 0; i < 105; i++) { yield; 
             const z = rand() * 220,
               x = road(z) + (rand() < 0.5 ? -1 : 1) * (6 + rand() * 18),
               y = height(x, z);
             const s = 0.25 + rand() * 0.45;
             ellipsoid(x, y + s * 0.5, z, s * 1.4, s, s, [0.25, 0.48 + rand() * 0.12, 0.18], 7);
           }
-          for (let i = 0; i < 220; i++) {
+          for (let i = 0; i < 220; i++) { yield; 
             const z0 = rand() * 225,
               side = rand() < 0.5 ? -1 : 1,
               offset = 5.4 + rand() * 12;
@@ -1684,7 +1684,7 @@ export function TrackRush({
             }
           }
           // Keep the distant hills outside the road corridor, including bends.
-          for (let i = 0; i < 14; i++) {
+          for (let i = 0; i < 14; i++) { yield; 
             const z = -15 + i * 18 + rand() * 8,
               side = i % 2 === 0 ? -1 : 1,
               x = road(z) + side * (60 + rand() * 18);
@@ -1714,7 +1714,7 @@ export function TrackRush({
                 }
             } else ellipsoid(x, 4, z, 25, peak, 24, [0.35, 0.54, 0.48]);
           }
-          for (let i = 0; i < 13; i++) {
+          for (let i = 0; i < 13; i++) { yield; 
             const x = -100 + rand() * 200,
               z = 45 + rand() * 170,
               y = 26 + rand() * 15;
@@ -1738,7 +1738,7 @@ export function TrackRush({
                   : stone;
         const edge = route.width;
         const point = (z: number, x: number, y: number): V => [road(z) + x, deck(z) + y, z];
-        for (const center of bridgeCenters) {
+        for (const center of bridgeCenters) { yield; 
           const from = center - route.span,
             to = center + route.span;
           for (let z = from; z < to; z++) {
@@ -1788,7 +1788,7 @@ export function TrackRush({
             }
           }
         }
-        for (const center of tunnelCenters) {
+        for (const center of tunnelCenters) { yield; 
           const radius = edge + 0.55,
             roof = 5.5,
             from = center - route.span,
@@ -1828,7 +1828,7 @@ export function TrackRush({
                 );
           }
         }
-        for (let z = 0; z < length; z += 20) {
+        for (let z = 0; z < length; z += 20) { yield; 
           for (const side of [-1, 1]) {
             const x = road(z) + side * (route.width + 0.8),
               y = height(x, z);
@@ -1837,7 +1837,7 @@ export function TrackRush({
             ellipsoid(x - side * 0.8, y + 4.95, z, 0.32, 0.13, 0.22, [1, 1, 0.83], 8);
           }
         }
-        for (let z = 0; z < length; z++) {
+        for (let z = 0; z < length; z++) { yield; 
           const absolute = offset + z;
           if (absolute % lapLength === 4 || absolute % lapLength === 5) {
             for (let j = 0; j < 12; j++)
@@ -1850,7 +1850,7 @@ export function TrackRush({
               );
           }
         }
-        for (let z = 0; z < length; z++) {
+        for (let z = 0; z < length; z++) { yield; 
           if ((offset + z) % lapLength !== 4) continue;
           for (const side of [-1, 1]) {
             const x = road(z) + side * (route.width + 0.35),
@@ -1941,7 +1941,11 @@ export function TrackRush({
         };
         return;
       }
-      buildChunk(0);
+      const finishChunk = (job: Generator<void, void, unknown>) => {
+        while (!job.next().done) { /* initial or emergency load */ }
+      };
+      finishChunk(buildChunk(0));
+      let pendingChunk: { index: number; job: Generator<void, void, unknown> } | null = null;
       gl.enable(gl.DEPTH_TEST);
       gl.clearColor(
         space ? 0.07 : ocean ? 0.12 : forest ? 0.62 : 0.47,
@@ -2032,8 +2036,23 @@ export function TrackRush({
           : 4 + distance;
         if (!preview) {
           const index = Math.floor(z / length);
-          if (!chunks.has(index)) buildChunk(index);
-          if (z % length > length - 155 && !chunks.has(index + 1)) buildChunk(index + 1);
+          // Generate the next section in small slices so input and rendering stay responsive.
+          if (!chunks.has(index)) {
+            if (pendingChunk?.index === index) finishChunk(pendingChunk.job);
+            else finishChunk(buildChunk(index));
+            pendingChunk = null;
+          }
+          if (!chunks.has(index + 1) && !pendingChunk)
+            pendingChunk = { index: index + 1, job: buildChunk(index + 1) };
+          if (pendingChunk) {
+            const deadline = performance.now() + 3;
+            do {
+              if (pendingChunk.job.next().done) {
+                pendingChunk = null;
+                break;
+              }
+            } while (performance.now() < deadline);
+          }
           for (const [k, v] of chunks)
             if (k < index - 1) {
               gl.deleteBuffer(v.buffer);
