@@ -170,6 +170,7 @@ export function TrackRush({
   const paused = useRef(false);
   const started = useRef(false);
   const [isPaused, setPaused] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
   const [hud, setHud] = useState({
     time: durationSeconds,
     distance: 0,
@@ -2144,12 +2145,40 @@ export function TrackRush({
     };
   }, [world, preview, round, durationSeconds, carPreviewColor]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!preview && e.key === 'Escape') onExit();
+    if (preview) return;
+    const gameUrl = window.location.href;
+    const guard = () => {
+      if (!window.history.state?.trackRushGuard || window.location.href !== gameUrl) {
+        window.history.pushState({ ...window.history.state, trackRushGuard: true }, '', gameUrl);
+      }
     };
+    const confirm = () => {
+      paused.current = true;
+      throttle.current = false;
+      brake.current = false;
+      setPressed(false);
+      setBraking(false);
+      setPaused(true);
+      setConfirmExit(true);
+    };
+    const onBack = () => {
+      guard();
+      confirm();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        confirm();
+      }
+    };
+    guard();
+    window.addEventListener('popstate', onBack);
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [onExit, preview]);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener('keydown', key);
+    };
+  }, [preview]);
   useEffect(() => {
     try {
       setBest(Number(localStorage.getItem('rush-best-' + world) || 0));
@@ -2242,7 +2271,15 @@ export function TrackRush({
                 background: '#78bfe8',
               }
         }
-        onDoubleClick={preview ? undefined : onExit}
+        onDoubleClick={preview ? undefined : () => {
+          paused.current = true;
+          throttle.current = false;
+          brake.current = false;
+          setPressed(false);
+          setBraking(false);
+          setPaused(true);
+          setConfirmExit(true);
+        }}
       />
       {!preview && precip > 0.15 && (
         <div
@@ -2443,6 +2480,7 @@ export function TrackRush({
               throttle.current = false;
               setPressed(false);
               setPaused(paused.current);
+              setConfirmExit(false);
             }}
           >
             <svg
@@ -2536,7 +2574,7 @@ export function TrackRush({
                 ? hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
                   ? t('🏆 Race complete!')
                   : t('Time is up')
-                : t('Paused')}
+                : confirmExit ? (ar ? 'تخرج من اللعبة؟' : 'Exit the game?') : t('Paused')}
             </h2>
             {hud.done && (
               <p>
@@ -2558,10 +2596,11 @@ export function TrackRush({
                   : () => {
                       paused.current = false;
                       setPaused(false);
+                      setConfirmExit(false);
                     }
               }
             >
-              {hud.done ? t('Play again') : t('Resume')}
+              {hud.done ? t('Play again') : confirmExit ? (ar ? 'كمل اللعب' : 'Keep playing') : t('Resume')}
             </button>
             <button style={{ ...glass, padding: 12, margin: 5 }} onClick={onExit}>
               {t('Exit')}
