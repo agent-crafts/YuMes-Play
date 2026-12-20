@@ -1,6 +1,7 @@
 // Track Rush gameplay and 3D environment renderer.
 import { useEffect, useRef, useState } from 'react';
 import { RUSH_CONFIG, trackLapLength, trackDuration } from './config';
+import { worldRoad, createWorldChallenges, worldStructures } from './worldExperience';
 import { valleyRoad, VALLEY_BRIDGES, VALLEY_TUNNELS, VALLEY_BRIDGE_RAMP } from './valleyRoute';
 import { trackText, type TrackTextKey } from './i18n';
 import { cross, dot, sub, unit, type V } from './math';
@@ -108,7 +109,7 @@ export function TrackRush({
     magic = world === 'magic',
     space = world === 'space',
     fantasy = candy || dino || sky || ocean || magic || space;
-  const road = fantasy
+  const originalRoad = fantasy
     ? (z: number) => 5 * Math.sin(z * 0.05)
     : urban
       ? (z: number) => 4 * Math.sin(z * 0.045)
@@ -127,6 +128,7 @@ export function TrackRush({
                   : forest
                     ? (z: number) => 6 * Math.sin(z * 0.055) + 3 * Math.sin(z * 0.12)
                     : valleyRoad;
+  const road = world === 'valley' ? valleyRoad : (z: number) => worldRoad(world, z, originalRoad);
   const height =
     fantasy || urban || city || nile
       ? (_x: number, _z: number) => 0
@@ -186,6 +188,7 @@ export function TrackRush({
     space: { bridges: [30, 85, 140], tunnels: [57, 112], rise: 6, width: 5, span: 12 },
   };
   const route = profiles[world];
+  const structures = worldStructures(world, VALLEY_BRIDGES, VALLEY_TUNNELS);
   const bump = (z: number, center: number, span: number) => {
     const t = Math.abs(z - center) / span;
     return t >= 1 ? 0 : (1 + Math.cos(Math.PI * t)) * 0.5;
@@ -196,13 +199,7 @@ export function TrackRush({
     route.rise *
       Math.max(
         0,
-        ...(world === 'valley'
-          ? VALLEY_BRIDGES.map((center) => bump(z, center, VALLEY_BRIDGE_RAMP))
-          : route.bridges.flatMap((t) =>
-          [-1, 0, 1].map((k) =>
-            bump(z, t + (Math.floor(z / length) + k) * length, route.span * 1.8),
-          ),
-        )),
+        ...(route.bridges.length ? structures.bridges.map((center) => bump(z, center, route.span * 1.8)) : []),
       );
   const ref = useRef<HTMLCanvasElement>(null);
   const [pressed, setPressed] = useState(false);
@@ -480,12 +477,10 @@ export function TrackRush({
         const road = (z: number) => globalRoad(z + offset),
           height = (x: number, z: number) => globalHeight(x, z + offset),
           deck = (z: number) => globalDeck(z + offset);
-        const bridgeCenters = world === 'valley'
-          ? VALLEY_BRIDGES.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset)
-          : route.bridges;
-        const tunnelCenters = world === 'valley'
-          ? VALLEY_TUNNELS.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset)
-          : route.tunnels;
+        const bridgeCenters = route.bridges.length
+          ? structures.bridges.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset) : [];
+        const tunnelCenters = route.tunnels.length
+          ? structures.tunnels.filter((z) => z + route.span >= offset && z - route.span < offset + length).map((z) => z - offset) : [];
         let seed = 81 + index * 7919;
         const rand = () => {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -1501,8 +1496,7 @@ export function TrackRush({
             ellipsoid(x, 1, z, 6, 2, 7, [0.36, 0.61, 0.3], 10);
           }
         } else if (forest) {
-          const creek = (z: number) =>
-            Math.abs(z - 23) < 3 || Math.abs(z - 85) < 3 || Math.abs(z - 145) < 3;
+          const creek = (z: number) => bridgeCenters.some(center => Math.abs(z - center) < 3);
           for (let z = -20; z < 239; z++) { yield; 
             if (creek(z)) {
               strip(z, -2.5, 2.5, [0.49, 0.3, 0.15], 0.18);
@@ -1514,7 +1508,7 @@ export function TrackRush({
               strip(z, -2.15, 2.15, [0.62 + rand() * 0.05, 0.46, 0.29], 0.08);
             }
           }
-          for (const z of [23, 85, 145]) { yield; 
+          for (const z of bridgeCenters) { yield; 
             for (let x = -28; x < 28; x += 2) {
               const y = height(road(z), z) - 0.04;
               quad(
@@ -1979,8 +1973,8 @@ export function TrackRush({
         peak = 0,
         lastHud = -1,
         ready = preview ? 0 : 3;
-      const challenges = world === 'valley' && !preview
-        ? createValleyChallenges(lapLength, RUSH_CONFIG.laps)
+      const challenges = !preview
+        ? createWorldChallenges(world, lapLength, RUSH_CONFIG.laps)
         : null;
       let valleyMesh: number[] = [];
       let valleyMeshAt = -Infinity;
@@ -2203,7 +2197,7 @@ export function TrackRush({
         if (challenges) {
           // Wildlife animation is sampled at 20 Hz while the camera remains smooth.
           if (elapsed - valleyMeshAt >= 0.05 || valleyMeshAt === -Infinity) {
-            valleyMesh = buildValleyScenery(challenges, distance, elapsed, road, deck, height);
+            valleyMesh = buildValleyScenery(challenges, distance, elapsed, road, deck, height, world);
             valleyMeshAt = elapsed;
             gl.bindBuffer(gl.ARRAY_BUFFER, valleyBuffer);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(valleyMesh), gl.DYNAMIC_DRAW);
@@ -2476,7 +2470,7 @@ export function TrackRush({
         <LapCelebration lap={celebration.lap} finished={celebration.finished} ar={ar} />
       )}
       {!preview && !isPaused && !hud.done && challengeHud && (
-        <ValleyChallengeBanner notice={challengeHud} ar={ar} />
+        <ValleyChallengeBanner notice={challengeHud} ar={ar} world={world} />
       )}
       {!preview && (
         <div

@@ -1,4 +1,5 @@
-import { valleyWildlifeGroups, type WildlifeSpecies } from './valleyWildlife';
+import { type WildlifeSpecies } from './valleyWildlife';
+import { cachedWorldWildlife, worldEnvironment } from './worldExperience';
 import { cross, sub, unit, type V } from './math';
 import { challengeAge, challengeDuration, WILDLIFE_VISIBILITY, WILDLIFE_WALK_SECONDS, type ValleyChallenges } from './valleyChallenges';
 
@@ -18,6 +19,7 @@ export function buildValleyScenery(
   road: Road,
   deck: Road,
   height: Height,
+  world = 'valley',
 ): number[] {
   const data: number[] = [];
   function face(a: V, b: V, c: V, color: V) {
@@ -179,6 +181,7 @@ export function buildValleyScenery(
         }
       }
     }
+    if (world !== 'valley' && !['forest', 'island', 'flowers', 'nile', 'coastal', 'ocean'].includes(world)) continue;
     // A small roadside pond with jumping fish, away from the driving lane.
     const pondZ = z + 18,
       pondX = road(pondZ) + 16,
@@ -223,6 +226,35 @@ export function buildValleyScenery(
     }
   }
   function drawAnimal(spec: WildlifeSpecies, x: number, y: number, z: number, dir: number, t: number) {
+    const environment = worldEnvironment(world);
+    if (environment && ['space','magic','candy','sky','city','dino'].includes(environment)) {
+      const palette: Record<string, V> = {
+        space: [.42,.78,1], magic: [.74,.46,.98], candy: [1,.51,.68],
+        sky: [.78,.91,1], city: [.28,.82,.89], dino: [.47,.65,.25],
+      };
+      const tint = palette[environment], bob = Math.sin(t * 1.6) * .12, size = spec.size * .4;
+      if (environment === 'dino') {
+        animalOval(x, y + .85 + bob, z, size * 1.7, size, size, tint);
+        rod([x + dir * size, y + 1, z], [x + dir * size * 1.6, y + 1.8 + bob, z], size * .35, tint);
+        animalOval(x + dir * size * 1.8, y + 1.8 + bob, z, size * .7, size * .5, size * .5, tint);
+        rod([x - dir * size, y + .9, z], [x - dir * size * 2.8, y + .7, z], size * .23, tint);
+        for (const k of [-1, 1]) for (const q of [-1, 1]) {
+          const step = Math.sin(t * 2.4 + k * q * Math.PI / 2) * .12;
+          rod([x + k * size, y + .8, z + q * size * .5],
+            [x + k * size + step, y + .06, z + q * size * .5], size * .17, tint);
+        }
+      } else if (environment === 'sky') {
+        for (let k = -1; k <= 1; k++)
+          animalOval(x + k * size, y + 1.2 + bob, z, size, size * .7, size, tint);
+      } else {
+        animalOval(x, y + 1 + bob, z, size, size * (environment === 'magic' ? 2 : 1.3), size, tint);
+        if (environment === 'city' || environment === 'space')
+          for (const side of [-1, 1])
+            rod([x - size, y + 1 + bob, z], [x - size * 1.8, y + 1.4 + bob, z + side * size], .055, white);
+        else rod([x, y + .2, z], [x, y + .8 + bob, z], .06, tint);
+      }
+      return;
+    }
     const s = spec.size, c = spec.color, ac = spec.accent, shape = spec.shape;
     const phase = t * 2.4;
     const bob = Math.sin(phase * 2) * .025;
@@ -303,7 +335,7 @@ export function buildValleyScenery(
         ball(-.5+i*.24,leg+.3,k*.31,.055,.31,.045,ac);
     }
   }
-  for (const group of valleyWildlifeGroups()) {
+  for (const group of cachedWorldWildlife(world)) {
     const ahead = group.distance - distance;
     if (ahead > WILDLIFE_VISIBILITY || ahead < -25) continue;
     const z = group.distance + 9.8;

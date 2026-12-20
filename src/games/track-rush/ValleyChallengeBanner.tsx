@@ -8,15 +8,17 @@ const labels: Record<ValleyChallengeKind, [string, string]> = {
   rail: ['مزلقان القطار', 'Rail crossing'],
 };
 
-export function ValleyChallengeBanner({ notice, ar }: { notice: ValleyNotice; ar: boolean }) {
+export function ValleyChallengeBanner({ notice, ar, world = 'valley' }: { notice: ValleyNotice; ar: boolean; world?: string }) {
   if (!notice.kind && !notice.rewarded && !notice.points) return null;
+  const themed = ['space','future','magic','candy','sky'].includes(world);
   const title = notice.rewarded
     ? ar
       ? 'أحسنت! قيادة آمنة +10'
       : 'Safe driving +10'
     : notice.kind
       ? notice.kind === 'deer' && notice.animal
-        ? (ar ? 'مجموعة حيوانات تعبر الطريق' : 'Wildlife crossing')
+        ? themed ? (ar ? 'عناصر تعبر المسار' : 'Objects crossing')
+          : (ar ? 'مجموعة حيوانات تعبر الطريق' : 'Wildlife crossing')
         : labels[notice.kind][ar ? 0 : 1]
       : ar
         ? 'قيادة آمنة'

@@ -12,6 +12,6 @@ export const RUSH_CONFIG = {
 };
 
 export const trackLapLength = (world: string) =>
-  world === 'valley' ? VALLEY_LAP_LENGTH : RUSH_CONFIG.lapLength;
+  VALLEY_LAP_LENGTH;
 export const trackDuration = (world: string) =>
-  world === 'valley' ? 240 : RUSH_CONFIG.durationSeconds;
+  240;
