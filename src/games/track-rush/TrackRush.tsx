@@ -19,6 +19,37 @@ const valleyHeight = (x: number, z: number) =>
   1.3 * Math.sin(z * 0.036) +
   Math.min(1, Math.max(0, (Math.abs(x - valleyRoad(z)) - 9) / 16)) *
     (3 + 2 * Math.sin(x * 0.12 + z * 0.04) + 2 * Math.cos(z * 0.09 - x * 0.08));
+// Weather is rendered in world space behind the vehicle, with depth testing.
+function weatherMesh(
+  carZ: number, seconds: number, intensity: number, snow: boolean,
+  road: (z: number) => number, deck: (z: number) => number,
+): number[] {
+  const data: number[] = [];
+  const random = (seed: number) => {
+    const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  const color: V = snow ? [.93, .97, 1] : [.71, .83, .91];
+  const vertex = (x: number, y: number, z: number) => data.push(x, y, z, 0, 0, -1, ...color);
+  const first = Math.floor(carZ / 45);
+  for (let section = first; section <= first + 2; section++) {
+    for (let i = 0; i < Math.floor(150 * intensity); i++) {
+      const seed = section * 251 + i + 1;
+      const z = section * 45 + random(seed) * 45;
+      if (z < carZ + 2.5 || z > carZ + 60) continue;
+      const x = road(z) + (random(seed + 700) - .5) * 36 +
+        (snow ? Math.sin(seconds * 1.4 + seed) * .3 : 0);
+      const fall = snow ? .8 + random(seed + 900) : 8 + random(seed + 900) * 5;
+      const y = deck(z) + ((random(seed + 1200) * 16 - seconds * fall) % 16 + 16) % 16;
+      const w = snow ? .045 : .018;
+      const h = snow ? .07 : .42;
+      const dx = snow ? 0 : .07;
+      vertex(x-w,y,z); vertex(x+w,y,z); vertex(x+dx+w,y-h,z);
+      vertex(x-w,y,z); vertex(x+dx+w,y-h,z); vertex(x+dx-w,y-h,z);
+    }
+  }
+  return data;
+}
 export function TrackRush({
   ar,
   onExit,
@@ -191,7 +222,6 @@ export function TrackRush({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [best, setBest] = useState(0);
   const [sound, setSound] = useState(true);
-  const [precip, setPrecip] = useState(0);
   const soundRef = useRef(true);
   const speedAudio = useRef(0);
   const [snapshot, setSnapshot] = useState<string | undefined>(() =>
@@ -1939,11 +1969,6 @@ export function TrackRush({
           setCountdown(ready > 0 ? Math.ceil(ready) : null);
           speedAudio.current = velocity;
           if (challenges) setChallengeHud(valleyNotice(challenges, distance, elapsed));
-          setPrecip(
-            space || ocean || desert
-              ? 0
-              : Math.max(0, Math.sin(((now - start) / 1000 - 25) / 17)) * 0.8,
-          );
           setHud({
             time: Math.max(0, durationSeconds - elapsed),
             distance,
@@ -2090,18 +2115,20 @@ export function TrackRush({
           gl.drawArrays(gl.TRIANGLES, 0, chunk.count);
         }
         gl.uniform1f(gl.getUniformLocation(program, 'wind'), 0);
-        if (challenges) {
-          const scenery = buildValleyScenery(challenges, distance, elapsed, road, deck, height);
-          if (scenery.length) {
-            gl.bindBuffer(gl.ARRAY_BUFFER, carBuffer);
-            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scenery), gl.DYNAMIC_DRAW);
-            for (const [i, name] of ['p', 'n', 'c'].entries()) {
-              const loc = gl.getAttribLocation(program, name);
-              gl.enableVertexAttribArray(loc);
-              gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
-            }
-            gl.drawArrays(gl.TRIANGLES, 0, scenery.length / 9);
+        const drawTransient = (vertices: number[]) => {
+          if (!vertices.length) return;
+          gl.bindBuffer(gl.ARRAY_BUFFER, carBuffer);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+          for (const [i, name] of ['p', 'n', 'c'].entries()) {
+            const loc = gl.getAttribLocation(program, name);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
           }
+          gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 9);
+        };
+        if (challenges) drawTransient(buildValleyScenery(challenges, distance, elapsed, road, deck, height));
+        if (!preview && weather > .15) {
+          drawTransient(weatherMesh(cz, seconds, weather, snow, road, deck));
         }
         if (!preview) {
           const forward = unit([
@@ -2362,42 +2389,6 @@ export function TrackRush({
       )}
       {!preview && !isPaused && !hud.done && challengeHud && (
         <ValleyChallengeBanner notice={challengeHud} ar={ar} />
-      )}
-      {!preview && precip > 0.15 && (
-        <div
-          aria-hidden
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1001,
-            pointerEvents: 'none',
-            opacity: precip * 0.55,
-            overflow: 'hidden',
-          }}
-        >
-          <style>
-            {
-              '@keyframes rushRain{from{transform:translateY(-20vh)}to{transform:translateY(120vh)}}'
-            }
-          </style>
-          {Array.from({ length: 28 }, (_, i) => (
-            <span
-              key={i}
-              style={{
-                position: 'absolute',
-                left: ((i * 37) % 100) + '%',
-                top: '-15vh',
-                width: snow ? 4 : 1,
-                height: snow ? 4 : 22,
-                borderRadius: 4,
-                background: '#e4f4ff',
-                animation:
-                  'rushRain ' + (snow ? 3 + (i % 4) : 0.65 + (i % 4) * 0.13) + 's linear infinite',
-                animationDelay: -(i * 0.37) + 's',
-              }}
-            />
-          ))}
-        </div>
       )}
       {!preview && (
         <div

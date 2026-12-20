@@ -73,6 +73,16 @@ export function buildValleyScenery(
       quad(p(a, t), p(a, n), p(b, n), p(b, t), color);
     }
   }
+  // Paint follows the road surface at both ends of each segment.
+  function roadMark(z0: number, z1: number, left: number, right: number) {
+    const p = (z: number, offset: number): V => [road(z) + offset, deck(z) + 0.14, z];
+    const steps = Math.max(1, Math.ceil(z1 - z0));
+    for (let i = 0; i < steps; i++) {
+      const a = z0 + ((z1 - z0) * i) / steps;
+      const b = z0 + ((z1 - z0) * (i + 1)) / steps;
+      quad(p(a, left), p(b, left), p(b, right), p(a, right), white);
+    }
+  }
   for (const event of challenges.events) {
     const ahead = event.distance - distance;
     if (ahead > 95 || ahead < -25) continue;
@@ -85,8 +95,8 @@ export function buildValleyScenery(
     const progress = Math.min(1, age / duration);
 
     if (event.kind === 'pedestrians' || event.kind === 'deer') {
-      for (let i = -3; i <= 3; i++) box(x + i * 1.05, y, z - 1.8, 0.58, 0.018, 3.3, white);
-      box(road(z - 4.5), deck(z - 4.5) + 0.14, z - 4.5, 8.2, 0.025, 0.22, white);
+      for (let i = -3; i <= 3; i++) roadMark(z - 3.45, z - 0.15, i * 1.05 - 0.29, i * 1.05 + 0.29);
+      roadMark(z - 4.61, z - 4.39, -4.1, 4.1);
       if (blocked) {
         const direction = event.kind === 'deer' ? 1 : -1;
         const pos = x + direction * (-11 + progress * 22);
@@ -146,7 +156,7 @@ export function buildValleyScenery(
       }
     }
     if (event.kind === 'signal' || event.kind === 'rail') {
-      box(road(z - 4.5), deck(z - 4.5) + 0.14, z - 4.5, 8.2, 0.025, 0.22, white);
+      roadMark(z - 4.61, z - 4.39, -4.1, 4.1);
       for (const side of [-1, 1]) {
         const sx = road(z - 4.5) + side * 5.15,
           sz = z - 4.5,
