@@ -389,6 +389,33 @@ export function TrackRushProfile({
  .rp-meta-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.rp-save{border:1px solid #ffffff55;border-radius:12px;padding:8px;background:transparent;color:white;cursor:pointer}.rp-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.rp-facts span{border:1px solid #ffffff40;border-radius:20px;padding:5px 10px;font-size:12px}.rp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.rp-top button{display:flex;align-items:center;gap:8px;background:transparent;color:inherit;border:1px solid #82948a55;border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit}
  .rp-hero{overflow:hidden;border-radius:24px;background:#315e46;color:white;box-shadow:0 12px 36px #183a3020}.rp-art{height:clamp(170px,35vw,320px);overflow:hidden}.rp-art .joyride-card-art{display:block;width:100%;height:100%;object-fit:cover;object-position:center}.rp-copy{padding:22px}.rp-copy h1{font-size:clamp(30px,6vw,52px);margin:4px 0}.rp-copy p{margin:8px 0 20px;color:#e1f1df}.rp-kicker{font-size:12px;letter-spacing:2px;font-weight:800}.rp-play{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:15px;padding:15px;background:#b9ec77;color:#193e2a;font:inherit;font-weight:800;cursor:pointer}
  .rp-heading{margin:28px 0 12px}.rp-heading h2{margin:0}.rp-heading p{opacity:.7;margin:5px 0}.rp-worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}.rp-world{overflow:hidden;border:1px solid #82948a55;border-radius:18px;background:transparent;color:inherit;text-align:start;padding:0;font:inherit}.rp-world:not(:disabled){cursor:pointer}.rp-world:disabled{opacity:.8}.rp-world-art{height:130px;position:relative}.rp-status{position:absolute;top:10px;inset-inline-end:10px;background:#173c32e8;color:white;border-radius:20px;padding:5px 10px;font-size:11px;display:flex;gap:5px;align-items:center}.rp-world-copy{padding:14px;display:flex;gap:10px;align-items:center}.rp-world-copy strong{display:block}.rp-world-copy small{opacity:.7}.rp-world-copy div{flex:1}.rp-note{font-size:12px;opacity:.65;margin-top:14px}
+
+ .rp-hero {
+   display:grid;
+   grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+   border-radius:18px;
+   background:var(--surface, #315e46);
+   color:inherit;
+   border:1px solid #82948a55;
+   box-shadow:none;
+ }
+ .rp-art{height:auto;min-height:220px;position:relative}
+ .rp-art .joyride-card-art{position:absolute;inset:0}
+ .rp-copy{padding:18px;min-width:0;align-self:center}
+ .rp-meta-top{gap:8px;margin-bottom:4px}
+ .rp-copy h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:0}
+ .rp-save{display:grid;place-items:center;border:0;background:transparent;color:inherit;padding:8px;flex-shrink:0}
+ .rp-copy p{font-size:13px;line-height:1.5;color:inherit;opacity:.8;margin:6px 0 12px}
+ .rp-facts{gap:6px;margin:0 0 14px}
+ .rp-facts span{border-color:#82948a55;padding:3px 8px;font-size:11px}
+ .rp-play{width:auto;min-height:42px;padding:9px 22px;border-radius:10px;gap:7px;font-size:14px}
+ .rp-play svg{width:17px;height:17px}
+ @media(max-width:600px){
+   .rp-hero{grid-template-columns:minmax(0,1fr)}
+   .rp-art{height:clamp(140px,40vw,220px);min-height:0}
+   .rp-copy{padding:12px 14px 14px}
+   .rp-play{width:100%}
+ }
  `}</style>
       <section className="rp-hero">
         <div className="rp-art">
@@ -396,7 +423,7 @@ export function TrackRushProfile({
         </div>
         <div className="rp-copy">
           <div className="rp-meta-top">
-            <span className="rp-kicker">YUMES PLAY ORIGINAL</span>
+            <h1>{ar ? (game.titleAr ?? game.title) : game.title}</h1>
             <button
               className="rp-save"
               aria-label={trackText(ar, 'Save game')}
@@ -406,7 +433,6 @@ export function TrackRushProfile({
               <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
             </button>
           </div>
-          <h1>{ar ? (game.titleAr ?? game.title) : game.title}</h1>
           <p>{trackText(ar, 'Little roads. Big adventures. Explore colorful 3D worlds.')}</p>
           <div className="rp-facts">
             <span>{trackText(ar, 'Adventure & exploration')}</span>
