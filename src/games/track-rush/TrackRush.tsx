@@ -1756,13 +1756,9 @@ export function TrackRush({
         elapsed = 0,
         peak = 0,
         lastHud = -1,
-        ready = 0;
+        ready = preview ? 0 : 3;
       // Advance the race simulation before rendering each frame.
       function updateRace(now: number, dt: number) {
-        if (throttle.current && !paused.current && !started.current && ready === 0) {
-          ready = 3;
-        }
-
         if (ready > 0 && !paused.current) {
           ready = Math.max(0, ready - dt);
           if (ready === 0) started.current = true;
