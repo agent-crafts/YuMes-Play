@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { RUSH_CONFIG } from './config';
-import { playValleySound } from './valleyAudio';
+import { playValleySound, playWildlifeCall } from './valleyAudio';
+import { valleyWildlifeGroups } from './valleyWildlife';
 import type { ValleyNotice } from './valleyChallenges';
 
 interface AudioInputs {
@@ -48,12 +49,15 @@ export function useTrackAudio({
       const ctx = new AudioContext();
       audio.current = ctx;
       const master = ctx.createGain();
-      master.gain.value = 0.75;
+      master.gain.value = 1.35;
       const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -16;
+      limiter.ratio.value = 3;
+      limiter.attack.value = 0.008;
       master.connect(limiter);
       limiter.connect(ctx.destination);
       const cues = ctx.createGain();
-      cues.gain.value = 0.65;
+      cues.gain.value = 1.1;
       cues.connect(master);
       cueBus.current = cues;
 
@@ -98,7 +102,7 @@ export function useTrackAudio({
         const active = soundRef.current && !paused.current && !finished.current && ctx.state === 'running';
         const accelerating = active && throttle.current && !brake.current;
         const braking = active && brake.current && speed > 0.025;
-        master.gain.setTargetAtTime(soundRef.current && !paused.current ? 0.75 : 0, now, 0.025);
+        master.gain.setTargetAtTime(soundRef.current && !paused.current ? 1.35 : 0, now, 0.025);
 
         if (accelerating && !wasAccelerating && now - lastAccelerationCue > 0.3) {
           swish(0.24, 260 + speed * 100, 850 + speed * 250, 0.15);
@@ -142,7 +146,7 @@ export function useTrackAudio({
       oscillator.type = 'sine';
       oscillator.frequency.value = hz;
       gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(0.075, at + 0.025);
+      gain.gain.linearRampToValueAtTime(0.14, at + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
       oscillator.connect(gain);
       gain.connect(bus);
@@ -187,8 +191,7 @@ export function useTrackAudio({
 
   useEffect(() => {
     if (preview || !challenge?.kind || !challenge.blocked || hud.done) return;
-    const sound = challenge.kind === 'deer' ? challenge.animal ?? 'deer'
-      : challenge.kind === 'pedestrians' ? 'people'
+    const sound = challenge.kind === 'pedestrians' ? 'people'
       : challenge.kind === 'rail' ? 'train' : null;
     if (!sound) return;
     let count = 0;
@@ -201,6 +204,28 @@ export function useTrackAudio({
     const timer = window.setInterval(play, sound === 'train' ? 4000 : 2300);
     return () => window.clearInterval(timer);
   }, [preview, challenge?.kind, challenge?.animal, challenge?.blocked, hud.done, soundRef, paused]);
+
+  const distanceRef = useRef(hud.distance);
+  distanceRef.current = hud.distance;
+  useEffect(() => {
+    if (preview || !valley || hud.done) return;
+    const groups = valleyWildlifeGroups();
+    const calls = new Map<number, number>();
+    const timer = window.setInterval(() => {
+      const ctx = audio.current, bus = cueBus.current;
+      if (!ctx || ctx.state !== 'running' || !bus || !soundRef.current || paused.current) return;
+      const distance = distanceRef.current;
+      const nearby = groups.filter(g => g.distance - distance < 110 && g.distance - distance > -25)
+        .sort((a, b) => Math.abs(a.distance - distance - 25) - Math.abs(b.distance - distance - 25))[0];
+      if (!nearby) return;
+      const index = calls.get(nearby.distance) ?? 0;
+      const animal = nearby.species[index % nearby.species.length];
+      const proximity = Math.max(.35, 1 - Math.abs(nearby.distance - distance - 20) / 130);
+      playWildlifeCall(ctx, bus, animal, nearby.side * .55, proximity, index);
+      calls.set(nearby.distance, index + 1);
+    }, 1600);
+    return () => window.clearInterval(timer);
+  }, [preview, valley, hud.done, soundRef, paused]);
 
   const noticeRef = useRef(challenge);
   noticeRef.current = challenge;

@@ -1,16 +1,10 @@
-import type { ValleyAnimal, ValleyChallengeKind, ValleyNotice } from './valleyChallenges';
+import type { ValleyChallengeKind, ValleyNotice } from './valleyChallenges';
 
 const labels: Record<ValleyChallengeKind, [string, string]> = {
   pedestrians: ['معبر مشاة', 'Pedestrian crossing'],
   deer: ['غزلان تعبر الطريق', 'Deer crossing'],
   signal: ['إشارة مرور', 'Traffic light'],
   rail: ['مزلقان القطار', 'Rail crossing'],
-};
-
-const animalLabels: Record<ValleyAnimal, [string, string]> = {
-  deer: ['قطيع غزلان', 'Deer herd'],
-  sheep: ['قطيع أغنام', 'Sheep flock'],
-  goats: ['قطيع ماعز', 'Goat herd'],
 };
 
 export function ValleyChallengeBanner({ notice, ar }: { notice: ValleyNotice; ar: boolean }) {
@@ -21,7 +15,7 @@ export function ValleyChallengeBanner({ notice, ar }: { notice: ValleyNotice; ar
       : 'Safe driving +10'
     : notice.kind
       ? notice.kind === 'deer' && notice.animal
-        ? animalLabels[notice.animal][ar ? 0 : 1]
+        ? (ar ? 'مجموعة حيوانات تعبر الطريق' : 'Wildlife crossing')
         : labels[notice.kind][ar ? 0 : 1]
       : ar
         ? 'قيادة آمنة'

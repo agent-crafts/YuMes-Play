@@ -1,3 +1,4 @@
+import { valleyWildlifeGroups, type WildlifeSpecies } from './valleyWildlife';
 import { cross, sub, unit, type V } from './math';
 import { challengeAge, challengeDuration, type ValleyChallenges } from './valleyChallenges';
 
@@ -92,16 +93,14 @@ export function buildValleyScenery(
     const age = challengeAge(event, elapsed);
     const duration = challengeDuration[event.kind];
     const blocked = age < duration;
-    const progress = Math.min(1, age / duration);
 
     if (event.kind === 'pedestrians' || event.kind === 'deer') {
       for (let i = -3; i <= 3; i++) roadMark(z - 3.45, z - 0.15, i * 1.05 - 0.29, i * 1.05 + 0.29);
       roadMark(z - 4.61, z - 4.39, -4.1, 4.1);
       if (blocked) {
-        const direction = event.kind === 'deer' ? 1 : -1;
-        const pos = x + direction * (-11 + progress * 22);
         const walk = Math.sin(elapsed * 7) * 0.13;
         if (event.kind === 'pedestrians') {
+          const pos = x + 11 - age / duration * 22;
           for (let i = 0; i < 2; i++) {
             const px = pos + i * 0.85,
               pz = z + (i ? 0.45 : -0.45);
@@ -122,37 +121,6 @@ export function buildValleyScenery(
                 0.07,
                 shirt,
               );
-            }
-          }
-        } else {
-          const species = event.animal ?? 'deer';
-          const fur: V = species === 'sheep' ? [0.87, 0.82, 0.68]
-            : species === 'goats' ? [0.48, 0.43, 0.34] : [0.58, 0.35, 0.17];
-          const light: V = species === 'sheep' ? [0.55, 0.45, 0.34] : [0.77, 0.55, 0.3];
-          for (let i = 0; i < 5; i++) {
-            const ax = pos - direction * i * 1.3;
-            const az = z + (i % 2 ? 0.85 : -0.55) + Math.floor(i / 2) * 0.28;
-            const ground = deck(az) + 0.12;
-            const size = i === 4 ? 0.72 : 0.9 + (i % 3) * 0.08;
-            const facing = direction;
-            const leg = species === 'sheep' ? 0.56 : 0.88;
-            oval(ax, ground + (leg + 0.2) * size, az,
-              0.65 * size, (species === 'sheep' ? 0.46 : 0.34) * size, 0.32 * size, fur);
-            const hx = ax + facing * 0.66 * size;
-            const hy = ground + (leg + (species === 'sheep' ? 0.42 : 0.7)) * size;
-            rod([ax + facing * 0.4 * size, ground + leg * size, az], [hx, hy, az], 0.14 * size, fur);
-            oval(hx + facing * 0.13 * size, hy, az, 0.27 * size, 0.18 * size, 0.17 * size, light);
-            for (const s of [-1, 1]) {
-              for (const k of [-1, 1]) {
-                const step = Math.sin(elapsed * 7 + i * 1.7 + s * k) * 0.11;
-                rod([ax + s * 0.36 * size, ground + leg * size, az + k * 0.17 * size],
-                  [ax + s * 0.39 * size + step, ground + 0.04, az + k * 0.17 * size], 0.06 * size, fur);
-              }
-              rod([hx, hy + 0.09 * size, az + s * 0.1 * size],
-                [hx - facing * 0.16 * size, hy + 0.32 * size, az + s * 0.24 * size], 0.055 * size, light);
-              if (species !== 'sheep')
-                rod([hx - facing * 0.16 * size, hy + 0.32 * size, az + s * 0.24 * size],
-                  [hx - facing * 0.3 * size, hy + 0.51 * size, az + s * 0.27 * size], 0.032 * size, light);
             }
           }
         }
@@ -244,6 +212,100 @@ export function buildValleyScenery(
           [0.94, 0.49, 0.15],
         );
       }
+    }
+  }
+  function animalOval(x: number, y: number, z: number, rx: number, ry: number, rz: number, c: V) {
+    const point = (a: number, b: number): V => [x + rx * Math.sin(a) * Math.cos(b),
+      y + ry * Math.cos(a), z + rz * Math.sin(a) * Math.sin(b)];
+    for (let j = 0; j < 3; j++) for (let k = 0; k < 5; k++) {
+      const a = j * Math.PI / 3, b = k * Math.PI * 2 / 5;
+      quad(point(a,b), point(a+Math.PI/3,b), point(a+Math.PI/3,b+Math.PI*2/5), point(a,b+Math.PI*2/5), c);
+    }
+  }
+  function drawAnimal(spec: WildlifeSpecies, x: number, y: number, z: number, dir: number, t: number) {
+    const s = spec.size, c = spec.color, ac = spec.accent, shape = spec.shape;
+    const p = (dx: number, dy: number, dz: number): V => [x + dir*dx*s, y + dy*s, z + dz*s];
+    const ball = (dx: number, dy: number, dz: number, a: number, b: number, d: number, col: V) => {
+      const q = p(dx,dy,dz); animalOval(q[0],q[1],q[2],a*s,b*s,d*s,col);
+    };
+    const line = (a: V, b: V, r: number, col: V) => rod(p(...a),p(...b),r*s,col);
+    const bird = ['ostrich','flamingo','crane','duck','goose','eagle','parrot','owl','peacock','sparrow'].includes(shape);
+    if (bird) {
+      const tall = ['ostrich','flamingo','crane'].includes(shape);
+      const leg = tall ? (shape === 'ostrich' ? 1.1 : 1.3) : .22;
+      for (const k of [-1,1]) {
+        const step = Math.sin(t*6+k)*.07;
+        line([0,leg,k*.13],[step,0,k*.13],.035,ac);
+      }
+      ball(0,leg+.2,0,.43,.27,.24,c);
+      const neck = tall ? .65 : .16;
+      line([.25,leg+.23,0],[.39,leg+neck+.23,0],.08,c);
+      ball(.42,leg+neck+.23,0,.16,.15,.14,c);
+      line([.53,leg+neck+.23,0],[.78,leg+neck+.18,0],.065,ac);
+      ball(-.24,leg+.25,.15,.3,.16,.12,ac);
+      if (shape === 'peacock' || shape === 'eagle')
+        ball(-.52,leg+.32,0,shape === 'peacock' ? .48 : .32,.22,.2,ac);
+      return;
+    }
+    const elephant = shape === 'elephant', heavy = ['rhino','hippo','buffalo','boar'].includes(shape);
+    const cat = ['lion','cheetah','fox','rabbit','monkey'].includes(shape);
+    const tall = shape === 'giraffe', camel = shape === 'camel' || shape === 'llama';
+    const leg = heavy || elephant ? .6 : cat ? .45 : .85;
+    const body = heavy || elephant ? .95 : .73;
+    ball(0,leg+.3,0,body,.4 + (elephant ? .18 : 0),.34 + (elephant ? .12 : 0),c);
+    for (const side of [-1,1]) for (const end of [-1,1]) {
+      const step = Math.sin(t*6 + side*end)*.09;
+      line([end*body*.62,leg+.18,side*.22],[end*body*.62+step,.05,side*.22],
+        elephant || heavy ? .14 : .075,c);
+    }
+    const neckTop = tall ? 2.95 : camel ? 1.95 : leg + .68;
+    const hx = tall ? .9 : .91;
+    line([.52,leg+.25,0],[hx,neckTop,0],tall ? .15 : .18,c);
+    ball(hx+.1,neckTop,0,.3,.21,.2,c);
+    ball(hx+.3,neckTop-.08,0,.2,.15,.16,ac);
+    line([-.7,leg+.35,0],[-.9,leg+.03,0],.055,ac);
+    if (elephant) {
+      for (const k of [-1,1]) {
+        ball(hx-.17,neckTop-.06,k*.34,.24,.39,.12,ac);
+        line([hx+.26,neckTop-.15,k*.12],[hx+.52,neckTop-.37,k*.15],.055,[.9,.85,.7]);
+      }
+      line([hx+.3,neckTop-.08,0],[hx+.42,.2,0],.13,c);
+    } else if (shape === 'rhino') {
+      line([hx+.3,neckTop,0],[hx+.42,neckTop+.32,0],.075,ac);
+    } else if (['deer','antelope','goat','buffalo','sheep'].includes(shape)) {
+      for (const k of [-1,1]) {
+        line([hx,neckTop+.1,k*.1],[hx-.14,neckTop+.45,k*.23],.045,ac);
+        if (shape === 'deer') line([hx-.1,neckTop+.34,k*.2],[hx+.07,neckTop+.5,k*.25],.03,ac);
+      }
+    } else if (!tall && !camel) {
+      for (const k of [-1,1])
+        line([hx,neckTop+.1,k*.11],[hx-.08,neckTop+(shape === 'rabbit' ? .55 : .28),k*.14],.055,c);
+    }
+    if (shape === 'camel') ball(-.12,leg+.72,0,.34,.42,.26,c);
+    if (shape === 'lion') ball(hx-.08,neckTop,0,.33,.36,.32,ac);
+    if (shape === 'giraffe' || shape === 'cheetah') {
+      for (let i=0;i<5;i++) for (const k of [-1,1])
+        ball(-.48+i*.23,leg+.4+Math.sin(i*2)*.13,k*.29,.1,.09,.055,ac);
+      if (tall) for (let i=0;i<4;i++)
+        ball(.7,leg+.8+i*.42,.11,.09,.12,.055,ac);
+    }
+    if (shape === 'zebra' || shape === 'horse' || shape === 'donkey') {
+      for (let i=0;i<5;i++) for (const k of [-1,1])
+        ball(-.5+i*.24,leg+.3,k*.31,.055,.31,.045,ac);
+    }
+  }
+  for (const group of valleyWildlifeGroups()) {
+    const ahead = group.distance - distance;
+    if (ahead > 100 || ahead < -25) continue;
+    const z = group.distance + 9.8;
+    const event = challenges.events.find(e => e.kind === 'deer' && e.distance === group.distance);
+    const progress = event ? Math.min(1, challengeAge(event, elapsed) / challengeDuration.deer) : 0;
+    const shift = group.crossing ? -18 + progress * 36 : group.side * 14;
+    for (let i=0;i<group.species.length;i++) for (let pair=0;pair<2;pair++) {
+      const az = z + (i - (group.species.length-1)/2)*2.8 + (pair ? .65 : -.65);
+      const ax = road(az) + shift + (pair ? 1.15 : -1.15);
+      const ground = Math.abs(ax-road(az)) < 4.6 ? deck(az) + .04 : height(ax,az);
+      drawAnimal(group.species[i], ax, ground, az, group.crossing ? 1 : -group.side, elapsed+i+pair);
     }
   }
   return data;

@@ -80,3 +80,19 @@ test('each lap has a different animal group and its notice identifies it', () =>
     assert.equal(notice.animal, group.animal);
   }
 });
+
+test('thirty species appear in pairs across safe mixed groups', async () => {
+  const { valleyWildlifeGroups } = await import('../src/games/track-rush/valleyWildlife.ts');
+  const groups = valleyWildlifeGroups();
+  for (let lap = 0; lap < 3; lap++) {
+    const local = groups.filter(g => Math.floor(g.distance / VALLEY_LAP_LENGTH) === lap);
+    assert.equal(local.length, 3);
+    assert.equal(local.filter(g => g.crossing).length, 1);
+    assert.equal(local.reduce((n,g) => n + g.species.length, 0), 10);
+    assert.equal(new Set(local.flatMap(g => g.species.map(s => s.shape))).size, 10);
+    for (const g of local) {
+      const z = g.distance + 9.8;
+      for (const bridge of VALLEY_BRIDGES) assert.ok(Math.abs(z - bridge) > VALLEY_BRIDGE_RAMP + 12);
+    }
+  }
+});

@@ -17,7 +17,7 @@ export function playValleySound(
     osc.frequency.setValueAtTime(hz, at);
     osc.frequency.exponentialRampToValueAtTime(end, at + duration);
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(volume, at + Math.min(0.045, duration / 4));
+    gain.gain.exponentialRampToValueAtTime(volume * 2.5, at + Math.min(0.045, duration / 4));
     gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     stereo.pan.value = pan;
     if (formant) {
@@ -67,5 +67,36 @@ export function playValleySound(
   } else {
     for (let i = 0; i < 3; i++)
       tone(i * 0.1, 0.12, 650 + i * 110, 340 + i * 80, 0.012, 'sine', 0.6);
+  }
+}
+
+import type { WildlifeSpecies } from './valleyWildlife';
+
+export function playWildlifeCall(
+  ctx: AudioContext, bus: AudioNode, animal: WildlifeSpecies, pan: number, volume: number, variant: number,
+) {
+  const start = ctx.currentTime + .02;
+  const pitch = animal.pitch * (variant % 2 ? 1.07 : .97);
+  const length = animal.voice === 'rumble' ? .85 : animal.voice === 'low' ? .62
+    : animal.voice === 'chirp' ? .16 : .38;
+  const repeats = animal.voice === 'chirp' ? 4 : 2;
+  for (let n = 0; n < repeats; n++) {
+    const at = start + n * (length + .11);
+    for (let h = 1; h <= 3; h++) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), stereo = ctx.createStereoPanner();
+      osc.type = animal.voice === 'bleat' || animal.voice === 'rumble' ? 'triangle' : 'sine';
+      const base = pitch * h;
+      osc.frequency.setValueAtTime(base * .9, at);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.12, at + length * .35);
+      osc.frequency.exponentialRampToValueAtTime(base * .78, at + length);
+      const level = Math.max(.0001, .15 * volume / (h * h));
+      gain.gain.setValueAtTime(.0001, at);
+      gain.gain.exponentialRampToValueAtTime(level, at + Math.min(.07, length / 3));
+      gain.gain.exponentialRampToValueAtTime(.0001, at + length);
+      stereo.pan.value = pan;
+      osc.connect(gain); gain.connect(stereo); stereo.connect(bus);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); stereo.disconnect(); };
+      osc.start(at); osc.stop(at + length + .01);
+    }
   }
 }
