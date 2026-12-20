@@ -306,34 +306,44 @@ export function TrackRush({
         panel(carData, a[0], a[1], a[2], a[3], col);
         panel(carData, b[3], b[2], b[1], b[0], col);
       };
+      // Compact adventure pickup: tapered body, separate cab and recessed cargo bed.
+      const paint: V = [0.045, 0.38, 0.83];
+      const trim: V = [0.055, 0.075, 0.105];
+      const glass: V = [0.12, 0.25, 0.36];
       shell(
         [
-          [-1.95, 0.76, 0.3, 0.68, 0.62],
-          [-1.55, 0.98, 0.28, 0.88, 0.86],
-          [-0.45, 1, 0.28, 0.92, 0.91],
-          [0.85, 0.98, 0.28, 0.85, 0.76],
-          [1.85, 0.78, 0.32, 0.68, 0.57],
+          [-1.85, 0.73, 0.34, 0.78, 0.76],
+          [-1.65, 0.88, 0.28, 0.91, 0.85],
+          [-0.65, 0.91, 0.28, 0.88, 0.86],
+          [0.85, 0.9, 0.28, 0.85, 0.82],
+          [1.65, 0.8, 0.32, 0.76, 0.72],
+          [1.83, 0.68, 0.38, 0.65, 0.64],
         ],
-        [0.06, 0.48, 0.92],
+        paint,
       );
       shell(
         [
-          [-0.95, 0.73, 0.83, 0.69, 0.86],
-          [-0.48, 0.72, 0.85, 0.57, 1.39],
-          [0.4, 0.7, 0.79, 0.55, 1.36],
-          [1.05, 0.67, 0.72, 0.63, 0.76],
+          [-0.65, 0.76, 0.82, 0.61, 1.35],
+          [-0.45, 0.76, 0.82, 0.65, 1.48],
+          [0.35, 0.73, 0.82, 0.61, 1.46],
+          [0.95, 0.69, 0.79, 0.57, 0.84],
         ],
-        [0.08, 0.16, 0.23],
+        glass,
       );
-      boxMesh(carData, 0, 1.36, -0.04, 1.12, 0.055, 0.86, [0.08, 0.43, 0.83]);
-      boxMesh(carData, 0, 0.28, -1.91, 1.48, 0.18, 0.12, [0.07, 0.09, 0.12]);
+      boxMesh(carData, 0, 1.46, -0.04, 1.25, 0.065, 0.82, paint);
+      boxMesh(carData, 0, 0.86, -1.18, 1.42, 0.035, 0.99, trim);
+      boxMesh(carData, 0, 0.85, -1.77, 1.55, 0.22, 0.13, paint);
+      boxMesh(carData, 0, 0.31, -1.86, 1.48, 0.14, 0.12, trim);
+      boxMesh(carData, 0, 0.34, 1.78, 1.42, 0.12, 0.12, trim);
       for (const side of [-1, 1]) {
-        boxMesh(carData, side * 0.56, 0.63, -1.94, 0.48, 0.13, 0.055, [1, 0.06, 0.035]);
-        boxMesh(carData, side * 0.65, 0.49, 1.81, 0.35, 0.1, 0.08, [0.94, 0.98, 1]);
-        boxMesh(carData, side * 0.66, 0.86, -1.45, 0.1, 0.2, 0.15, [0.05, 0.09, 0.13]);
+        boxMesh(carData, side * 0.79, 0.85, -1.19, 0.16, 0.23, 1.04, paint);
+        boxMesh(carData, side * 0.79, 0.91, 0.57, 0.17, 0.12, 0.19, trim);
+        boxMesh(carData, side * 0.65, 0.64, -1.87, 0.26, 0.15, 0.06, [1, 0.06, 0.035]);
+        boxMesh(carData, side * 0.57, 0.53, 1.81, 0.3, 0.1, 0.08, [0.94, 0.98, 1]);
+        boxMesh(carData, side * 0.16, 1.525, -0.04, 0.11, 0.012, 0.78, [0.92, 0.96, 1]);
+        boxMesh(carData, side * 0.16, 0.825, 1.03, 0.11, 0.012, 0.32, [0.92, 0.96, 1]);
       }
-      boxMesh(carData, 0, 1.04, -1.47, 1.75, 0.09, 0.31, [0.06, 0.12, 0.18]);
-      boxMesh(carData, 0, 0.48, -1.98, 0.32, 0.13, 0.025, [0.92, 0.94, 0.98]);
+      boxMesh(carData, 0, 0.48, -1.94, 0.35, 0.12, 0.025, [0.92, 0.94, 0.98]);
       for (let k = 0; k < 4; k++) {
         const out: number[] = [];
         for (let j = 0; j < 20; j++) {
@@ -1950,7 +1960,8 @@ export function TrackRush({
             base: V = [road(cz), deck(cz) + 0.12, cz];
           let at = 0;
           const emit = (data: number[], wheel = -1) => {
-            const angle = distance / 0.37,
+            const vehicleScale = 0.74;
+            const angle = distance / (0.37 * vehicleScale),
               cs = Math.cos(angle),
               sn = Math.sin(angle);
             for (let i = 0; i < data.length; i += 9) {
@@ -1961,12 +1972,12 @@ export function TrackRush({
                   nn = ny * cs - nz * sn;
                 nz = ny * sn + nz * cs;
                 ny = nn;
-                x += (wheel % 2 ? 1 : -1) * 0.91;
+                x += (wheel % 2 ? 1 : -1) * 0.85;
                 y = yy + 0.37;
                 z = zz + (wheel < 2 ? -1.23 : 1.23);
               }
               for (let k = 0; k < 3; k++)
-                carFrame[at++] = base[k] + side[k] * x + vertical[k] * y + forward[k] * z;
+                carFrame[at++] = base[k] + vehicleScale * (side[k] * x + vertical[k] * y + forward[k] * z);
               for (let k = 0; k < 3; k++)
                 carFrame[at++] = side[k] * nx + vertical[k] * ny + forward[k] * nz;
               carFrame[at++] = data[i + 6];
