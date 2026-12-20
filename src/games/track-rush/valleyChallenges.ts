@@ -1,6 +1,9 @@
 export type ValleyChallengeKind = 'pedestrians' | 'deer' | 'signal' | 'rail';
 
+export type ValleyAnimal = 'deer' | 'sheep' | 'goats';
+
 export interface ValleyChallenge {
+  animal?: ValleyAnimal;
   kind: ValleyChallengeKind;
   distance: number;
   startedAt: number | null;
@@ -16,7 +19,10 @@ export interface ValleyChallenges {
   rewardUntil: number;
 }
 
-const kinds: ValleyChallengeKind[] = ['pedestrians', 'deer', 'signal', 'rail'];
+const lapKinds: ValleyChallengeKind[][] = [
+  ['deer', 'pedestrians'], ['rail', 'deer'], ['deer', 'signal'],
+];
+const animals: ValleyAnimal[] = ['deer', 'sheep', 'goats'];
 export const challengeDuration: Record<ValleyChallengeKind, number> = {
   pedestrians: 7,
   deer: 7,
@@ -31,7 +37,8 @@ export function createValleyChallenges(lapLength: number, laps: number): ValleyC
     const offsets = [[300, 660], [310, 650], [320, 650]][lap % 3];
     offsets.forEach((offset, index) => {
       events.push({
-        kind: kinds[(lap * 2 + index) % kinds.length],
+        kind: lapKinds[lap % 3][index],
+        animal: lapKinds[lap % 3][index] === 'deer' ? animals[lap % 3] : undefined,
         distance: lap * lapLength + offset,
         startedAt: null,
         stoppedFor: 0,
@@ -87,6 +94,7 @@ export function currentValleyChallenge(state: ValleyChallenges, distance: number
 
 export interface ValleyNotice {
   kind: ValleyChallengeKind | null;
+  animal: ValleyAnimal | null;
   blocked: boolean;
   remaining: number;
   meters: number;
@@ -106,6 +114,7 @@ export function valleyNotice(
     : 0;
   return {
     kind: event?.kind ?? null,
+    animal: event?.animal ?? null,
     blocked: remaining > 0,
     remaining: Math.ceil(remaining),
     meters: event ? Math.max(0, Math.round(event.distance - distance)) : 0,

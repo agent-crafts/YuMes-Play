@@ -1,10 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { RUSH_CONFIG } from './config';
+import { playValleySound } from './valleyAudio';
 import type { ValleyNotice } from './valleyChallenges';
 
 interface AudioInputs {
   preview: boolean;
   lapLength: number;
+  valley: boolean;
   soundRef: RefObject<boolean>;
   speedAudio: RefObject<number>;
   throttle: RefObject<boolean>;
@@ -18,6 +20,7 @@ interface AudioInputs {
 export function useTrackAudio({
   preview,
   lapLength,
+  valley,
   soundRef,
   speedAudio,
   throttle,
@@ -183,10 +186,42 @@ export function useTrackAudio({
   }, [hud.done, hud.distance, preview, lapLength]);
 
   useEffect(() => {
-    if (preview || !challenge || hud.done) return;
-    if (challenge.rewarded) cue([659, 784], 0.12);
-    else if (challenge.kind) cue(challenge.blocked ? [440, 554] : [554, 659], 0.11);
-  }, [preview, challenge?.kind, challenge?.blocked, challenge?.rewarded, hud.done]);
+    if (preview || !challenge?.kind || !challenge.blocked || hud.done) return;
+    const sound = challenge.kind === 'deer' ? challenge.animal ?? 'deer'
+      : challenge.kind === 'pedestrians' ? 'people'
+      : challenge.kind === 'rail' ? 'train' : null;
+    if (!sound) return;
+    let count = 0;
+    const play = () => {
+      const ctx = audio.current, bus = cueBus.current;
+      if (ctx?.state === 'running' && bus && soundRef.current && !paused.current)
+        playValleySound(ctx, bus, sound, count++);
+    };
+    play();
+    const timer = window.setInterval(play, sound === 'train' ? 4000 : 2300);
+    return () => window.clearInterval(timer);
+  }, [preview, challenge?.kind, challenge?.animal, challenge?.blocked, hud.done, soundRef, paused]);
+
+  const noticeRef = useRef(challenge);
+  noticeRef.current = challenge;
+  useEffect(() => {
+    if (preview || !valley || hud.done) return;
+    let count = 0;
+    const timer = window.setInterval(() => {
+      const ctx = audio.current, bus = cueBus.current;
+      const notice = noticeRef.current;
+      if (ctx?.state === 'running' && bus && soundRef.current && !paused.current &&
+          !finished.current && !notice?.blocked) {
+        const nearPond = notice?.kind && notice.meters < 35;
+        playValleySound(ctx, bus, nearPond && count % 3 === 2 ? 'water' : 'birds', count++);
+      }
+    }, 4800);
+    return () => window.clearInterval(timer);
+  }, [preview, valley, hud.done, soundRef, paused]);
+
+  useEffect(() => {
+    if (!preview && challenge?.rewarded && !hud.done) cue([659, 784], 0.12);
+  }, [preview, challenge?.rewarded, hud.done]);
 
   function resetAudio() {
     finished.current = false;

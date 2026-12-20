@@ -125,32 +125,35 @@ export function buildValleyScenery(
             }
           }
         } else {
-          const ground = deck(z) + 0.12,
-            fur: V = [0.58, 0.35, 0.17],
-            light: V = [0.77, 0.55, 0.3];
-          oval(pos, ground + 1.03, z, 0.65, 0.37, 0.31, fur);
-          rod([pos + 0.43, ground + 1.02, z], [pos + 0.71, ground + 1.5, z], 0.17, fur);
-          oval(pos + 0.81, ground + 1.54, z, 0.28, 0.19, 0.18, light);
-          for (const s of [-1, 1]) {
-            for (const k of [-1, 1])
-              rod(
-                [pos + s * 0.37, ground + 0.9, z + k * 0.18],
-                [pos + s * 0.42 + k * walk, ground + 0.07, z + k * 0.18],
-                0.065,
-                fur,
-              );
-            rod(
-              [pos + 0.69, ground + 1.65, z + s * 0.1],
-              [pos + 0.62, ground + 1.94, z + s * 0.23],
-              0.04,
-              light,
-            );
-            rod(
-              [pos + 0.62, ground + 1.94, z + s * 0.23],
-              [pos + 0.73, ground + 2.08, z + s * 0.27],
-              0.025,
-              light,
-            );
+          const species = event.animal ?? 'deer';
+          const fur: V = species === 'sheep' ? [0.87, 0.82, 0.68]
+            : species === 'goats' ? [0.48, 0.43, 0.34] : [0.58, 0.35, 0.17];
+          const light: V = species === 'sheep' ? [0.55, 0.45, 0.34] : [0.77, 0.55, 0.3];
+          for (let i = 0; i < 5; i++) {
+            const ax = pos - direction * i * 1.3;
+            const az = z + (i % 2 ? 0.85 : -0.55) + Math.floor(i / 2) * 0.28;
+            const ground = deck(az) + 0.12;
+            const size = i === 4 ? 0.72 : 0.9 + (i % 3) * 0.08;
+            const facing = direction;
+            const leg = species === 'sheep' ? 0.56 : 0.88;
+            oval(ax, ground + (leg + 0.2) * size, az,
+              0.65 * size, (species === 'sheep' ? 0.46 : 0.34) * size, 0.32 * size, fur);
+            const hx = ax + facing * 0.66 * size;
+            const hy = ground + (leg + (species === 'sheep' ? 0.42 : 0.7)) * size;
+            rod([ax + facing * 0.4 * size, ground + leg * size, az], [hx, hy, az], 0.14 * size, fur);
+            oval(hx + facing * 0.13 * size, hy, az, 0.27 * size, 0.18 * size, 0.17 * size, light);
+            for (const s of [-1, 1]) {
+              for (const k of [-1, 1]) {
+                const step = Math.sin(elapsed * 7 + i * 1.7 + s * k) * 0.11;
+                rod([ax + s * 0.36 * size, ground + leg * size, az + k * 0.17 * size],
+                  [ax + s * 0.39 * size + step, ground + 0.04, az + k * 0.17 * size], 0.06 * size, fur);
+              }
+              rod([hx, hy + 0.09 * size, az + s * 0.1 * size],
+                [hx - facing * 0.16 * size, hy + 0.32 * size, az + s * 0.24 * size], 0.055 * size, light);
+              if (species !== 'sheep')
+                rod([hx - facing * 0.16 * size, hy + 0.32 * size, az + s * 0.24 * size],
+                  [hx - facing * 0.3 * size, hy + 0.51 * size, az + s * 0.27 * size], 0.032 * size, light);
+            }
           }
         }
       }
@@ -213,6 +216,19 @@ export function buildValleyScenery(
       pondX = road(pondZ) + 16,
       pondY = height(pondX, pondZ) + 0.22;
     oval(pondX, pondY, pondZ, 3.3, 0.12, 4.4, [0.23, 0.65, 0.73]);
+    // Birds circle the pond and react to the passing car.
+    for (let i = 0; i < 3; i++) {
+      const t = elapsed * (0.55 + i * 0.07) + i * 2.1;
+      const bx = pondX + Math.cos(t) * (3 + i);
+      const bz = pondZ + Math.sin(t) * (3 + i);
+      const by = pondY + 2.5 + i * 0.5 + Math.sin(t * 2) * 0.25;
+      const flap = Math.sin(elapsed * 11 + i) * 0.22;
+      oval(bx, by, bz, 0.16, 0.09, 0.1, dark);
+      for (const side of [-1, 1]) {
+        face([bx, by, bz], [bx - 0.09, by + flap, bz + side * 0.48],
+          [bx + 0.11, by + flap * 0.6, bz + side * 0.25], dark);
+      }
+    }
     for (let i = 0; i < 2; i++) {
       const cycle = (elapsed * 0.42 + i * 0.53 + event.distance * 0.01) % 1;
       if (cycle < 0.38) {

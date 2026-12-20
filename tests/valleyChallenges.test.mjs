@@ -70,3 +70,13 @@ test('laps have distinct road geometry and smooth joins', () => {
   assert.equal(new Set(samples.map(s => JSON.stringify(s))).size, 3);
   for (const z of [800, 1600]) assert.ok(Math.abs(valleyRoad(z-.01) - valleyRoad(z+.01)) < .02);
 });
+
+test('each lap has a different animal group and its notice identifies it', () => {
+  const state = createValleyChallenges(VALLEY_LAP_LENGTH, 3);
+  const groups = state.events.filter(e => e.kind === 'deer');
+  assert.deepEqual(groups.map(e => e.animal), ['deer', 'sheep', 'goats']);
+  for (const group of groups) {
+    const notice = valleyNotice({ ...state, events: [group] }, group.distance - 30, 0);
+    assert.equal(notice.animal, group.animal);
+  }
+});

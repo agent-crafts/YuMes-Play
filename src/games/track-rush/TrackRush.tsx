@@ -2337,6 +2337,7 @@ export function TrackRush({
     hud,
     challenge: challengeHud,
     lapLength,
+    valley: world === 'valley',
   });
 
   if (preview && snapshot)
