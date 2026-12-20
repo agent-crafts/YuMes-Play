@@ -4,7 +4,7 @@ export const RUSH_CONFIG = {
   segmentLength: 180,
   laps: 3,
   lapLength: 400,
-  maxSpeed: 50 / 3.6,
+  maxSpeed: 60 / 3.6,
   acceleration: 4,
   deceleration: 3,
 };
