@@ -1,8 +1,12 @@
+import { useState } from 'react';
+import { CarColorPicker } from './CarColorPicker';
+import { readCarColor, saveCarColor } from './carColor';
 import { trackText } from './i18n';
 import { RUSH_CONFIG } from './config';
 import { TrackRush } from './TrackRush';
 import {
   Bookmark,
+  Palette,
   LockKeyhole,
   Play,
   Mountain,
@@ -391,6 +395,8 @@ export function TrackRushProfile({
       | 'space',
   ) => void;
 }) {
+  const [color, setColor] = useState(readCarColor);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const adventures = [...worlds, ...living, ...fantasy];
   const unlockedIndex = adventures.findIndex((w) => !isAdventureCompleted(w.id));
   const nextAdventure = adventures[unlockedIndex < 0 ? 0 : unlockedIndex];
@@ -421,7 +427,11 @@ export function TrackRushProfile({
  .rp-facts{gap:6px;margin:0 0 14px}
  .rp-facts span{border-color:#82948a55;padding:3px 8px;font-size:11px}
  .rp-play{width:auto;min-height:42px;padding:9px 22px;border-radius:10px;gap:7px;font-size:14px}
- .rp-play svg{width:17px;height:17px}
+ .rp-play svg{width:16px;height:16px}
+ .rp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ .rp-actions .rp-play,.rp-color{min-height:34px;padding:6px 12px;border-radius:9px;font-size:13px;gap:6px;cursor:pointer}
+ .rp-color{display:inline-flex;align-items:center;justify-content:center;border:1px solid #82948a66;background:transparent;color:inherit;font:inherit;font-size:13px}
+ .rp-color-swatch{width:12px;height:12px;border-radius:50%;border:1px solid #82948a88}
  @media(max-width:600px){
    .rp-hero{grid-template-columns:minmax(0,1fr)}
    .rp-art{height:clamp(140px,40vw,220px);min-height:0}
@@ -471,12 +481,23 @@ export function TrackRushProfile({
             <span>{trackText(ar, 'Adventure & exploration')}</span>
             <span>{trackText(ar, 'Single player')}</span>
           </div>
-          <button className="rp-play" onClick={() => onPlay(nextAdventure.id as NonNullable<Parameters<typeof onPlay>[0]>)}>
-            <Play size={22} fill="currentColor" />
-            {trackText(ar, 'Play')}
-          </button>
+          <div className="rp-actions">
+            <button className="rp-play" onClick={() => onPlay(nextAdventure.id as NonNullable<Parameters<typeof onPlay>[0]>)}>
+              <Play size={22} fill="currentColor" />
+              {trackText(ar, 'Play')}
+            </button>
+            <button type="button" className="rp-color" onClick={() => setColorPickerOpen(true)}>
+              <Palette size={16} />
+              {ar ? 'تخصيص العربية' : 'Customize car'}
+              <span className="rp-color-swatch" style={{ background: color }} />
+            </button>
+          </div>
         </div>
       </section>
+      {colorPickerOpen && (
+        <CarColorPicker color={color} ar={ar} onClose={() => setColorPickerOpen(false)}
+          onChange={(value) => { setColor(value); saveCarColor(value); }} />
+      )}
       <h2 className="rp-map-title">{trackText(ar, 'Choose Your Adventure')}</h2>
       <div className="rp-roadmap">
         {[
