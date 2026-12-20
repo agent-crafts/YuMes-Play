@@ -25,7 +25,7 @@ const lapKinds: ValleyChallengeKind[][] = [
 const animals: ValleyAnimal[] = ['deer', 'sheep', 'goats'];
 export const challengeDuration: Record<ValleyChallengeKind, number> = {
   pedestrians: 7,
-  deer: 7,
+  deer: 20,
   signal: 6,
   rail: 9,
 };

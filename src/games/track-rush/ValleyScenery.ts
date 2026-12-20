@@ -224,7 +224,7 @@ export function buildValleyScenery(
   }
   function drawAnimal(spec: WildlifeSpecies, x: number, y: number, z: number, dir: number, t: number) {
     const s = spec.size, c = spec.color, ac = spec.accent, shape = spec.shape;
-    const phase = t * 5.2;
+    const phase = t * 2.4;
     const bob = Math.sin(phase * 2) * .025;
     const p = (dx: number, dy: number, dz: number): V =>
       [x + dir*dx*s, y + (dy + bob)*s, z + dz*s];
@@ -237,7 +237,7 @@ export function buildValleyScenery(
       const tall = ['ostrich','flamingo','crane'].includes(shape);
       const leg = tall ? (shape === 'ostrich' ? 1.1 : 1.3) : .22;
       for (const k of [-1,1]) {
-        const step = Math.sin(t*6+k)*.07;
+        const step = Math.sin(t*2.6+k)*.05;
         line([0,leg,k*.13],[step,0,k*.13],.035,ac);
       }
       ball(0,leg+.2,0,.43,.27,.24,c);
@@ -309,7 +309,8 @@ export function buildValleyScenery(
     const z = group.distance + 9.8;
     const event = challenges.events.find(e => e.kind === 'deer' && e.distance === group.distance);
     const progress = event ? Math.min(1, challengeAge(event, elapsed) / challengeDuration.deer) : 0;
-    const shift = group.crossing ? -18 + progress * 36 : group.side * 14;
+    const shift = group.crossing ? -18 + progress * 36
+      : group.side * (14 + Math.sin(elapsed * .22 + group.distance) * 2);
     for (let i=0;i<group.species.length;i++) for (let pair=0;pair<2;pair++) {
       const az = z + (i - (group.species.length-1)/2)*2.8 + (pair ? .65 : -.65);
       const ax = road(az) + shift + (pair ? 1.15 : -1.15);
