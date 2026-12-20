@@ -62,11 +62,6 @@ export function CarColorPicker({
           </button>
         ))}
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-        {ar ? 'لون مخصص' : 'Custom color'}
-        <input type="color" value={selected} onChange={(event) => choose(event.target.value)}
-          style={{ width: 38, height: 30, padding: 0, cursor: 'pointer' }} />
-      </label>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, gap: 8 }}>
         <button type="button" onClick={() => choose(DEFAULT_CAR_COLOR)}
           style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'transparent', color: 'inherit', border: 0, cursor: 'pointer' }}>
