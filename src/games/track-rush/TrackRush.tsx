@@ -5,6 +5,7 @@ import { trackText, type TrackTextKey } from './i18n';
 import { cross, dot, sub, unit, type V } from './math';
 import { useTrackAudio } from './useTrackAudio';
 import { carColorRgb, readCarColor } from './carColor';
+import { LapCelebration } from './LapCelebration';
 
 const previewCache = new Map<string, string>();
 let previewQueue: Promise<void> = Promise.resolve();
@@ -171,6 +172,8 @@ export function TrackRush({
   const started = useRef(false);
   const [isPaused, setPaused] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  const lastCelebratedLap = useRef(0);
+  const [celebration, setCelebration] = useState<{ lap: number; finished: boolean } | null>(null);
   const [hud, setHud] = useState({
     time: durationSeconds,
     distance: 0,
@@ -2221,6 +2224,19 @@ export function TrackRush({
       setBest(value);
     } catch {}
   }, [hud.done, hud.distance, world, preview]);
+  useEffect(() => {
+    if (preview) return;
+    const lap = Math.min(RUSH_CONFIG.laps, Math.floor(hud.distance / RUSH_CONFIG.lapLength));
+    if (lap > lastCelebratedLap.current) {
+      lastCelebratedLap.current = lap;
+      setCelebration({ lap, finished: lap === RUSH_CONFIG.laps });
+    }
+  }, [hud.distance, preview]);
+  useEffect(() => {
+    if (!celebration) return;
+    const timer = window.setTimeout(() => setCelebration(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [celebration]);
   const { unlockAudio, resetAudio } = useTrackAudio({
     preview,
     soundRef,
@@ -2250,6 +2266,8 @@ export function TrackRush({
   };
   const restart = () => {
     resetAudio();
+    lastCelebratedLap.current = 0;
+    setCelebration(null);
     speedAudio.current = 0;
     setCountdown(null);
     brake.current = false;
@@ -2309,6 +2327,9 @@ export function TrackRush({
           setConfirmExit(true);
         }}
       />
+      {!preview && celebration && !isPaused && (
+        <LapCelebration lap={celebration.lap} finished={celebration.finished} ar={ar} />
+      )}
       {!preview && precip > 0.15 && (
         <div
           aria-hidden
