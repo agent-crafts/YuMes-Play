@@ -435,6 +435,8 @@ export function TrackRushProfile({
  .rp-map-stop{position:relative;height:clamp(142px,24vw,210px);overflow:hidden}
  .rp-map-scene{position:absolute;inset:0;pointer-events:none}
  .rp-map-scene> *{width:100%;height:100%}
+ .rp-map-locked .rp-map-scene{filter:saturate(.48)}
+ .rp-map-locked .rp-map-scene::after{content:"";position:absolute;inset:0;background:#68717b38;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:none}
  .rp-map-stop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#14251e55,transparent 28%,transparent 72%,#14251e66);pointer-events:none}
  .rp-map-trail{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
  .rp-map-stage-title{position:absolute;z-index:2;top:8px;inset-inline-start:12px;margin:0;padding:5px 10px;border-radius:8px;background:#132a23d9;color:white;font-size:12px}
@@ -491,7 +493,7 @@ export function TrackRushProfile({
               const completed = isAdventureCompleted(world);
               const locked = !completed && unlockedIndex >= 0 && index > unlockedIndex;
               return (
-                <div key={w.id} className={'rp-map-stop ' + (right ? 'rp-map-right' : 'rp-map-left')}>
+                <div key={w.id} className={'rp-map-stop ' + (right ? 'rp-map-right' : 'rp-map-left') + (locked ? ' rp-map-locked' : '')}>
                   <div className="rp-map-scene" aria-hidden="true">
                     {world === 'valley' ? (
                       <WorldArt world={worlds[0]} />
