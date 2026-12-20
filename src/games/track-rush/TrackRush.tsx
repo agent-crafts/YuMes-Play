@@ -215,7 +215,7 @@ export function TrackRush({
       };
       const vs = shader(
         gl.VERTEX_SHADER,
-        `attribute vec3 p,n,c; uniform mat4 view; uniform vec3 eye; uniform float aspect; uniform float zoom; uniform vec3 sunDir; uniform float daylight; uniform float weather; uniform float clock; varying vec3 color; varying float fog; void main(){vec3 pp=p; if(n.y<.65&&c.g>c.r*1.35&&c.g>c.b*1.25)pp.x+=sin(clock*1.8+p.z*.2)*.08; vec4 q=view*vec4(pp,1.); float d=-q.z; gl_Position=vec4(q.x*zoom/aspect,q.y*zoom,1.002*d-.2,d); float light=.62+.38*max(0.,dot(normalize(n),sunDir)); float lamp=pow(max(0.,cos(p.z*.314159)),8.)*exp(-abs(p.x-eye.x)*.09); color=c*light*mix(vec3(.76,.83,1.),vec3(1.,.97,.89),daylight)*mix(.80,1.,daylight)+c*lamp*(1.-daylight)*.35; fog=smoothstep(35.-weather*15.,155.-weather*65.,distance(p,eye));}`,
+        `attribute vec3 p,n,c; uniform mat4 view; uniform vec3 eye; uniform float aspect; uniform float zoom; uniform vec3 sunDir; uniform float daylight; uniform float weather; uniform float clock; uniform float wind; varying vec3 color; varying float fog; void main(){vec3 pp=p; if(wind>.5&&n.y<.65&&c.g>c.r*1.35&&c.g>c.b*1.25)pp.x+=sin(clock*1.8+p.z*.2)*.08; vec4 q=view*vec4(pp,1.); float d=-q.z; gl_Position=vec4(q.x*zoom/aspect,q.y*zoom,1.002*d-.2,d); float light=.62+.38*max(0.,dot(normalize(n),sunDir)); float lamp=pow(max(0.,cos(p.z*.314159)),8.)*exp(-abs(p.x-eye.x)*.09); color=c*light*mix(vec3(.76,.83,1.),vec3(1.,.97,.89),daylight)*mix(.80,1.,daylight)+c*lamp*(1.-daylight)*.35; fog=smoothstep(35.-weather*15.,155.-weather*65.,distance(p,eye));}`,
       );
       const fs = shader(
         gl.FRAGMENT_SHADER,
@@ -1941,8 +1941,13 @@ export function TrackRush({
             }
         }
         const cz = z + (preview ? 0 : 5.8);
-        const e: V = [road(z), deck(z) + (preview ? (city || nile ? 2.65 : 3.3) : 4.2), z];
-        const target: V = [road(z + 15), deck(z + 15) + (preview ? 1 : 0.55), z + 15];
+        const heading = unit([road(cz + 0.5) - road(cz - 0.5), 0, 1]);
+        const e: V = preview
+          ? [road(z), deck(z) + (city || nile ? 2.65 : 3.3), z]
+          : [road(cz) - heading[0] * 5.8, deck(cz) + 4.2, cz - heading[2] * 5.8];
+        const target: V = preview
+          ? [road(z + 15), deck(z + 15) + 1, z + 15]
+          : [road(cz) + heading[0] * 9.2, deck(cz + 9.2) + 0.55, cz + heading[2] * 9.2];
         const back = unit(sub(e, target)),
           right = unit(cross([0, 1, 0], back)),
           up = cross(back, right);
@@ -2037,6 +2042,7 @@ export function TrackRush({
           gl.getUniformLocation(program, 'zoom'),
           1.65 - (0.16 * velocity) / RUSH_CONFIG.maxSpeed,
         );
+        gl.uniform1f(gl.getUniformLocation(program, 'wind'), 1);
         for (const chunk of chunks.values()) {
           gl.bindBuffer(gl.ARRAY_BUFFER, chunk.buffer);
           for (const [i, name] of ['p', 'n', 'c'].entries()) {
@@ -2046,6 +2052,7 @@ export function TrackRush({
           }
           gl.drawArrays(gl.TRIANGLES, 0, chunk.count);
         }
+        gl.uniform1f(gl.getUniformLocation(program, 'wind'), 0);
         if (!preview) {
           const forward = unit([
               road(cz + 0.5) - road(cz - 0.5),
