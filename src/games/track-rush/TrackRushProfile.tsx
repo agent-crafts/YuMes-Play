@@ -447,7 +447,6 @@ export function TrackRushProfile({
  .rp-map-number.is-completed{background:#b9ec77b8;color:#193e2a;border-color:#e8ffd1;box-shadow:0 0 12px #b9ec7740}
  .rp-map-node:not(:disabled):hover .rp-map-number{filter:brightness(1.15)}
  .rp-map-node:disabled{cursor:not-allowed}
- .rp-map-node:disabled .rp-map-number{background:#303943b8;color:#d5dbe1;border-color:#ffffff45}
  `}</style>
       <section className="rp-hero">
         <div className="rp-art">
