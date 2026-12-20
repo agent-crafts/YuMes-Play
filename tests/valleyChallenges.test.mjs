@@ -96,3 +96,13 @@ test('thirty species appear in pairs across safe mixed groups', async () => {
     }
   }
 });
+
+test('wildlife warning precedes visibility by 100 meters and walking continues after the road clears', async () => {
+  const { challengeApproach, WILDLIFE_VISIBILITY, WILDLIFE_WALK_SECONDS } =
+    await import('../src/games/track-rush/valleyChallenges.ts');
+  assert.equal(challengeApproach('deer') - WILDLIFE_VISIBILITY, 100);
+  assert.ok(WILDLIFE_WALK_SECONDS > challengeDuration.deer);
+  const state = createValleyChallenges(800, 3);
+  advanceValleyChallenges(state, 100, 10, 0, .1);
+  assert.equal(valleyNotice(state, 100, 0).kind, 'deer');
+});

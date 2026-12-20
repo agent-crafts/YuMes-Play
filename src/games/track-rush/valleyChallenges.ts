@@ -50,8 +50,10 @@ export function createValleyChallenges(lapLength: number, laps: number): ValleyC
   return { events, points: 0, failure: null, rewardUntil: 0 };
 }
 
-// Start the slow herd crossing early enough to keep a three-minute race feasible.
-export const challengeApproach = (kind: ValleyChallengeKind) => kind === 'deer' ? 240 : 70;
+export const WILDLIFE_VISIBILITY = 100;
+export const WILDLIFE_WALK_SECONDS = 24;
+export const challengeApproach = (kind: ValleyChallengeKind) =>
+  kind === 'deer' ? WILDLIFE_VISIBILITY + 100 : 70;
 
 export function challengeAge(event: ValleyChallenge, elapsed: number): number {
   return event.startedAt === null ? 0 : Math.max(0, elapsed - event.startedAt);

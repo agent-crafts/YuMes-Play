@@ -1,6 +1,6 @@
 import { valleyWildlifeGroups, type WildlifeSpecies } from './valleyWildlife';
 import { cross, sub, unit, type V } from './math';
-import { challengeAge, challengeDuration, type ValleyChallenges } from './valleyChallenges';
+import { challengeAge, challengeDuration, WILDLIFE_VISIBILITY, WILDLIFE_WALK_SECONDS, type ValleyChallenges } from './valleyChallenges';
 
 type Road = (z: number) => number;
 type Height = (x: number, z: number) => number;
@@ -305,10 +305,10 @@ export function buildValleyScenery(
   }
   for (const group of valleyWildlifeGroups()) {
     const ahead = group.distance - distance;
-    if (ahead > 100 || ahead < -25) continue;
+    if (ahead > WILDLIFE_VISIBILITY || ahead < -25) continue;
     const z = group.distance + 9.8;
     const event = challenges.events.find(e => e.kind === 'deer' && e.distance === group.distance);
-    const progress = event ? Math.min(1, challengeAge(event, elapsed) / challengeDuration.deer) : 0;
+    const progress = event ? Math.min(1, challengeAge(event, elapsed) / WILDLIFE_WALK_SECONDS) : 0;
     const shift = group.crossing ? -18 + progress * 36
       : group.side * (14 + Math.sin(elapsed * .22 + group.distance) * 2);
     for (let i=0;i<group.species.length;i++) for (let pair=0;pair<2;pair++) {
