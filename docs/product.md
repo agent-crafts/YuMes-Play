@@ -17,6 +17,7 @@ Home, Games, Journey, Profile. Journey is a summary of independent game achievem
 
 ## Game worlds
 - Neon Rush: neon city, obstacle avoidance; success by reaching level goal.
+- Joyride (لفّة), Green Valley: three laps with pedestrian and deer crossings, traffic signals and railway gates. Stop before a blocked crossing and wait for it to clear. Entering a blocked crossing ends the attempt. Waiting safely near the stop line earns 10 points once per crossing. Roadside ponds feature jumping fish. Challenge timing pauses with the race.
 - Mind Flip: enchanted memory forest, match all pairs within configured constraints.
 - Color Panic: colorful floating geometric islands, correct color reactions within configured goal.
 - Future: Tower Master (castle towers, stacking), Maze Escape (ancient temples, exit puzzle), Number Fusion (cosmic cubes, number merging). Not in current catalog.

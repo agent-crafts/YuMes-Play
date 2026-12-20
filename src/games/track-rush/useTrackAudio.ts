@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { RUSH_CONFIG } from './config';
+import type { ValleyNotice } from './valleyChallenges';
 
 interface AudioInputs {
   preview: boolean;
@@ -10,6 +11,7 @@ interface AudioInputs {
   paused: RefObject<boolean>;
   countdown: number | null;
   hud: { distance: number; done: boolean };
+  challenge: ValleyNotice | null;
 }
 
 export function useTrackAudio({
@@ -21,6 +23,7 @@ export function useTrackAudio({
   paused,
   countdown,
   hud,
+  challenge,
 }: AudioInputs) {
   const audio = useRef<AudioContext | null>(null);
   const cueBus = useRef<GainNode | null>(null);
@@ -176,6 +179,12 @@ export function useTrackAudio({
       );
     }
   }, [hud.done, preview]);
+
+  useEffect(() => {
+    if (preview || !challenge || hud.done) return;
+    if (challenge.rewarded) cue([659, 784], 0.12);
+    else if (challenge.kind) cue(challenge.blocked ? [440, 554] : [554, 659], 0.11);
+  }, [preview, challenge?.kind, challenge?.blocked, challenge?.rewarded, hud.done]);
 
   function resetAudio() {
     finished.current = false;

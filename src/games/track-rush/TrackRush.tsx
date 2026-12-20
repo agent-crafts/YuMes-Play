@@ -6,6 +6,11 @@ import { cross, dot, sub, unit, type V } from './math';
 import { useTrackAudio } from './useTrackAudio';
 import { carColorRgb, readCarColor } from './carColor';
 import { LapCelebration } from './LapCelebration';
+import {
+  advanceValleyChallenges, createValleyChallenges, valleyNotice, type ValleyNotice,
+} from './valleyChallenges';
+import { buildValleyScenery } from './ValleyScenery';
+import { ValleyChallengeBanner } from './ValleyChallengeBanner';
 
 const previewCache = new Map<string, string>();
 let previewQueue: Promise<void> = Promise.resolve();
@@ -174,6 +179,7 @@ export function TrackRush({
   const [confirmExit, setConfirmExit] = useState(false);
   const lastCelebratedLap = useRef(0);
   const [celebration, setCelebration] = useState<{ lap: number; finished: boolean } | null>(null);
+  const [challengeHud, setChallengeHud] = useState<ValleyNotice | null>(null);
   const [hud, setHud] = useState({
     time: durationSeconds,
     distance: 0,
@@ -1886,6 +1892,9 @@ export function TrackRush({
         peak = 0,
         lastHud = -1,
         ready = preview ? 0 : 3;
+      const challenges = world === 'valley' && !preview
+        ? createValleyChallenges(RUSH_CONFIG.lapLength, RUSH_CONFIG.laps)
+        : null;
       // Advance the race simulation before rendering each frame.
       function updateRace(now: number, dt: number) {
         if (ready > 0 && !paused.current) {
@@ -1897,6 +1906,7 @@ export function TrackRush({
         const active =
           started.current &&
           !paused.current &&
+          !challenges?.failure &&
           elapsed < durationSeconds &&
           distance < raceDistance;
         const step = active ? Math.min(dt, durationSeconds - elapsed) : 0;
@@ -1912,9 +1922,13 @@ export function TrackRush({
           }
           distance += velocity * step;
           peak = Math.max(peak, velocity);
+          if (challenges) {
+            advanceValleyChallenges(challenges, distance, velocity, elapsed, step);
+            if (challenges.failure) lastHud = -1;
+          }
         }
 
-        const done = elapsed >= durationSeconds || distance >= raceDistance;
+        const done = elapsed >= durationSeconds || distance >= raceDistance || Boolean(challenges?.failure);
         if (done) {
           velocity = 0;
           throttle.current = false;
@@ -1924,6 +1938,7 @@ export function TrackRush({
           lastHud = now;
           setCountdown(ready > 0 ? Math.ceil(ready) : null);
           speedAudio.current = velocity;
+          if (challenges) setChallengeHud(valleyNotice(challenges, distance, elapsed));
           setPrecip(
             space || ocean || desert
               ? 0
@@ -2075,6 +2090,19 @@ export function TrackRush({
           gl.drawArrays(gl.TRIANGLES, 0, chunk.count);
         }
         gl.uniform1f(gl.getUniformLocation(program, 'wind'), 0);
+        if (challenges) {
+          const scenery = buildValleyScenery(challenges, distance, elapsed, road, deck, height);
+          if (scenery.length) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, carBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scenery), gl.DYNAMIC_DRAW);
+            for (const [i, name] of ['p', 'n', 'c'].entries()) {
+              const loc = gl.getAttribLocation(program, name);
+              gl.enableVertexAttribArray(loc);
+              gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
+            }
+            gl.drawArrays(gl.TRIANGLES, 0, scenery.length / 9);
+          }
+        }
         if (!preview) {
           const forward = unit([
               road(cz + 0.5) - road(cz - 0.5),
@@ -2246,6 +2274,7 @@ export function TrackRush({
     paused,
     countdown,
     hud,
+    challenge: challengeHud,
   });
 
   if (preview && snapshot)
@@ -2268,6 +2297,7 @@ export function TrackRush({
     resetAudio();
     lastCelebratedLap.current = 0;
     setCelebration(null);
+    setChallengeHud(null);
     speedAudio.current = 0;
     setCountdown(null);
     brake.current = false;
@@ -2329,6 +2359,9 @@ export function TrackRush({
       />
       {!preview && celebration && !isPaused && (
         <LapCelebration lap={celebration.lap} finished={celebration.finished} ar={ar} />
+      )}
+      {!preview && !isPaused && !hud.done && challengeHud && (
+        <ValleyChallengeBanner notice={challengeHud} ar={ar} />
       )}
       {!preview && precip > 0.15 && (
         <div
@@ -2620,7 +2653,9 @@ export function TrackRush({
           <div style={{ ...glass, padding: 24, textAlign: 'center', minWidth: 220 }}>
             <h2>
               {hud.done
-                ? hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
+                ? challengeHud?.failure
+                  ? (ar ? 'انتهت المحاولة' : 'Attempt ended')
+                  : hud.distance >= RUSH_CONFIG.lapLength * RUSH_CONFIG.laps
                   ? t('🏆 Race complete!')
                   : t('Time is up')
                 : confirmExit ? (ar ? 'تخرج من اللعبة؟' : 'Exit the game?') : t('Paused')}
@@ -2629,6 +2664,12 @@ export function TrackRush({
               <p>
                 {t('Best distance')}: {best} {meter}
               </p>
+            )}
+            {hud.done && challengeHud?.failure && (
+              <p>{ar ? 'قف قبل خط التوقف وانتظر لحد ما الطريق يفتح.' : 'Stop before the line and wait for the road to clear.'}</p>
+            )}
+            {hud.done && challengeHud && (
+              <p>{ar ? 'نقاط القيادة الآمنة' : 'Safe driving points'}: {challengeHud.points}</p>
             )}
             {hud.done && (
               <p>
