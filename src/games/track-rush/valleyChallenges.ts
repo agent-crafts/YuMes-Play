@@ -50,6 +50,9 @@ export function createValleyChallenges(lapLength: number, laps: number): ValleyC
   return { events, points: 0, failure: null, rewardUntil: 0 };
 }
 
+// Start the slow herd crossing early enough to keep a three-minute race feasible.
+export const challengeApproach = (kind: ValleyChallengeKind) => kind === 'deer' ? 240 : 70;
+
 export function challengeAge(event: ValleyChallenge, elapsed: number): number {
   return event.startedAt === null ? 0 : Math.max(0, elapsed - event.startedAt);
 }
@@ -63,7 +66,7 @@ export function advanceValleyChallenges(
 ) {
   if (state.failure) return;
   for (const event of state.events) {
-    if (event.passed || distance < event.distance - 70) continue;
+    if (event.passed || distance < event.distance - challengeApproach(event.kind)) continue;
     if (event.startedAt === null) event.startedAt = elapsed;
     const blocked = challengeAge(event, elapsed) < challengeDuration[event.kind];
     // The stop line is 4.5 m before the crossing, with the car's nose ~1 m ahead.
@@ -89,7 +92,7 @@ export function advanceValleyChallenges(
 }
 
 export function currentValleyChallenge(state: ValleyChallenges, distance: number) {
-  return state.events.find((event) => !event.passed && event.distance - distance <= 70);
+  return state.events.find((event) => !event.passed && event.distance - distance <= challengeApproach(event.kind));
 }
 
 export interface ValleyNotice {
