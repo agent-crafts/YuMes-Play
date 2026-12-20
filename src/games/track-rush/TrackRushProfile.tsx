@@ -399,7 +399,6 @@ export function TrackRushProfile({
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const adventures = [...worlds, ...living, ...fantasy];
   const unlockedIndex = adventures.findIndex((w) => !isAdventureCompleted(w.id));
-  const nextAdventure = adventures[unlockedIndex < 0 ? 0 : unlockedIndex];
   return (
     <div dir={ar ? 'rtl' : 'ltr'} className="rush-profile">
       <style>{`
@@ -429,7 +428,7 @@ export function TrackRushProfile({
  .rp-play{width:auto;min-height:42px;padding:9px 22px;border-radius:10px;gap:7px;font-size:14px}
  .rp-play svg{width:16px;height:16px}
  .rp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
- .rp-actions .rp-play,.rp-color{min-height:34px;padding:6px 12px;border-radius:9px;font-size:13px;gap:6px;cursor:pointer}
+ .rp-color{min-height:34px;padding:6px 12px;border-radius:9px;font-size:13px;gap:6px;cursor:pointer}
  .rp-color{display:inline-flex;align-items:center;justify-content:center;border:1px solid #82948a66;background:transparent;color:inherit;font:inherit;font-size:13px}
  .rp-color-swatch{width:12px;height:12px;border-radius:50%;border:1px solid #82948a88}
  @media(max-width:600px){
@@ -477,15 +476,7 @@ export function TrackRushProfile({
             </button>
           </div>
           <p>{trackText(ar, 'Little roads. Big adventures. Explore colorful 3D worlds.')}</p>
-          <div className="rp-facts">
-            <span>{trackText(ar, 'Adventure & exploration')}</span>
-            <span>{trackText(ar, 'Single player')}</span>
-          </div>
           <div className="rp-actions">
-            <button className="rp-play" onClick={() => onPlay(nextAdventure.id as NonNullable<Parameters<typeof onPlay>[0]>)}>
-              <Play size={22} fill="currentColor" />
-              {trackText(ar, 'Play')}
-            </button>
             <button type="button" className="rp-color" onClick={() => setColorPickerOpen(true)}>
               <Palette size={16} />
               {ar ? 'تخصيص العربية' : 'Customize car'}
