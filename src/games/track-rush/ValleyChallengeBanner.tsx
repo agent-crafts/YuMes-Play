@@ -1,3 +1,4 @@
+import { GameBanner } from '../../components/GameBanner';
 import type { ValleyChallengeKind, ValleyNotice } from './valleyChallenges';
 
 const labels: Record<ValleyChallengeKind, [string, string]> = {
@@ -30,35 +31,8 @@ export function ValleyChallengeBanner({ notice, ar }: { notice: ValleyNotice; ar
         : ar
           ? 'الطريق مفتوح، تقدر تكمل'
           : 'Road clear, you may continue';
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      dir={ar ? 'rtl' : 'ltr'}
-      style={{
-        position: 'fixed',
-        zIndex: 1002,
-        top: 'max(70px, calc(env(safe-area-inset-top) + 58px))',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        pointerEvents: 'none',
-        width: 'max-content',
-        maxWidth: 'calc(100vw - 32px)',
-        padding: '8px 14px',
-        borderRadius: 12,
-        color: 'white',
-        textAlign: 'center',
-        background: notice.blocked && !notice.rewarded ? '#673b16e8' : '#174a31e8',
-        border: '1px solid #ffffff66',
-        boxShadow: '0 3px 12px #0004',
-      }}
-    >
-      <strong style={{ display: 'block', fontSize: 15 }}>{title}</strong>
-      {detail && <span style={{ display: 'block', fontSize: 12 }}>{detail}</span>}
-      <small style={{ display: 'block', fontSize: 11, opacity: 0.9 }}>
-        {ar ? 'نقاط الأمان' : 'Safety points'} {notice.points}
-        {notice.kind && !notice.rewarded ? ` · ${notice.meters} ${ar ? 'م' : 'm'}` : ''}
-      </small>
-    </div>
-  );
+  return <GameBanner dir={ar ? 'rtl' : 'ltr'} title={title} detail={detail}
+    positive={!notice.blocked || notice.rewarded}
+    meta={`${ar ? 'نقاط الأمان' : 'Safety points'} ${notice.points}` +
+      (notice.kind && !notice.rewarded ? ` · ${notice.meters} ${ar ? 'م' : 'm'}` : '')} />;
 }

@@ -7,6 +7,7 @@ import { cross, dot, sub, unit, type V } from './math';
 import { useTrackAudio } from './useTrackAudio';
 import { carColorRgb, readCarColor } from './carColor';
 import { LapCelebration } from './LapCelebration';
+import { GameDialog } from '../../components/GameDialog';
 import {
   advanceValleyChallenges, createValleyChallenges, valleyNotice, type ValleyNotice,
 } from './valleyChallenges';
@@ -2718,17 +2719,8 @@ export function TrackRush({
         </div>
       )}
       {!preview && (isPaused || hud.done) && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1003,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#0004',
-          }}
-        >
-          <div style={{ ...glass, padding: 24, textAlign: 'center', minWidth: 220 }}>
+        <GameDialog panelStyle={glass} dir={ar ? 'rtl' : 'ltr'}
+          label={hud.done ? (ar ? 'نتيجة اللعب' : 'Game result') : (ar ? 'اللعبة متوقفة' : 'Game paused')}>
             <h2>
               {hud.done
                 ? challengeHud?.failure
@@ -2773,8 +2765,7 @@ export function TrackRush({
             <button style={{ ...glass, padding: 12, margin: 5 }} onClick={onExit}>
               {t('Exit')}
             </button>
-          </div>
-        </div>
+        </GameDialog>
       )}
       {!preview && (
         <button
