@@ -3,6 +3,7 @@ import { RUSH_CONFIG } from './config';
 import { TrackRush } from './TrackRush';
 import {
   Bookmark,
+  LockKeyhole,
   Play,
   Mountain,
   Trees,
@@ -390,6 +391,9 @@ export function TrackRushProfile({
       | 'space',
   ) => void;
 }) {
+  const adventures = [...worlds, ...living, ...fantasy];
+  const unlockedIndex = adventures.findIndex((w) => !isAdventureCompleted(w.id));
+  const nextAdventure = adventures[unlockedIndex < 0 ? 0 : unlockedIndex];
   return (
     <div dir={ar ? 'rtl' : 'ltr'} className="rush-profile">
       <style>{`
@@ -441,7 +445,9 @@ export function TrackRushProfile({
  .rp-map-name{position:absolute;top:calc(100% + 5px);display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:42vw;padding:5px 8px;border-radius:8px;background:#14251ee8;font-size:12px;font-weight:700;line-height:1.3}
  .rp-map-node:focus-visible{outline:3px solid white;outline-offset:4px;border-radius:50%}
  .rp-map-number.is-completed{background:#b9ec77b8;color:#193e2a;border-color:#e8ffd1;box-shadow:0 0 12px #b9ec7740}
- .rp-map-node:hover .rp-map-number{filter:brightness(1.15)}
+ .rp-map-node:not(:disabled):hover .rp-map-number{filter:brightness(1.15)}
+ .rp-map-node:disabled{cursor:not-allowed}
+ .rp-map-node:disabled .rp-map-number{background:#303943b8;color:#d5dbe1;border-color:#ffffff45}
  `}</style>
       <section className="rp-hero">
         <div className="rp-art">
@@ -465,7 +471,7 @@ export function TrackRushProfile({
             <span>{trackText(ar, '3D')}</span>
             <span>{trackText(ar, 'Single player')}</span>
           </div>
-          <button className="rp-play" onClick={() => onPlay()}>
+          <button className="rp-play" onClick={() => onPlay(nextAdventure.id as NonNullable<Parameters<typeof onPlay>[0]>)}>
             <Play size={22} fill="currentColor" />
             {trackText(ar, 'Play')}
           </button>
@@ -484,6 +490,7 @@ export function TrackRushProfile({
               const world = w.id as NonNullable<Parameters<typeof onPlay>[0]>;
               const right = index % 2 === 0;
               const completed = isAdventureCompleted(world);
+              const locked = !completed && unlockedIndex >= 0 && index > unlockedIndex;
               return (
                 <div key={w.id} className={'rp-map-stop ' + (right ? 'rp-map-right' : 'rp-map-left')}>
                   <div className="rp-map-scene" aria-hidden="true">
@@ -498,9 +505,9 @@ export function TrackRushProfile({
                     <path d={right ? 'M50 0 C50 22 75 22 75 50 S50 78 50 100' : 'M50 0 C50 22 25 22 25 50 S50 78 50 100'} fill="none" stroke="#e4f1c9" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke"/>
                   </svg>
                   {i === 0 && <h3 className="rp-map-stage-title">{group.title}</h3>}
-                  <button className="rp-map-node" onClick={() => onPlay(world)} aria-label={`${trackText(ar, 'Adventure')} ${index + 1}: ${ar ? w.ar : w.en}${completed ? (ar ? '، مكتملة' : ', completed') : ''}`}>
-                    <span className={'rp-map-number' + (completed ? ' is-completed' : '')}>{String(index + 1).padStart(2, '0')}</span>
-                    <span className="rp-map-name">{ar ? w.ar : w.en}<Play size={13} fill="currentColor" /></span>
+                  <button className="rp-map-node" disabled={locked} onClick={() => onPlay(world)} aria-label={`${trackText(ar, 'Adventure')} ${index + 1}: ${ar ? w.ar : w.en}${completed ? (ar ? '، مكتملة' : ', completed') : locked ? (ar ? '، مغلقة' : ', locked') : ''}`}>
+                    <span className={'rp-map-number' + (completed ? ' is-completed' : '')}>{locked ? <LockKeyhole size={18} /> : String(index + 1).padStart(2, '0')}</span>
+                    <span className="rp-map-name">{ar ? w.ar : w.en}{locked ? <small>{String(index + 1).padStart(2, '0')}</small> : <Play size={13} fill="currentColor" />}</span>
                   </button>
                 </div>
               );
