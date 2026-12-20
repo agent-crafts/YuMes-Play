@@ -1790,7 +1790,7 @@ export function TrackRush({
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);
         gl.useProgram(program);
-        const eyePosition: V = [2.8, 2.25, 4.1];
+        const eyePosition: V = [2.7, 1.95, 3.2];
         const target: V = [0, 0.65, 0];
         const back = unit(sub(eyePosition, target));
         const right = unit(cross([0, 1, 0], back));
@@ -1803,13 +1803,21 @@ export function TrackRush({
         ]));
         gl.uniform3fv(eye, eyePosition);
         gl.uniform1f(aspect, canvas.width / canvas.height);
-        gl.uniform1f(gl.getUniformLocation(program, 'zoom'), 2.05);
-        gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), unit([0.5, 1, 0.7]));
+        gl.uniform1f(gl.getUniformLocation(program, 'zoom'), 2.65);
+        gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), unit([0.65, 1, 0.45]));
         gl.uniform1f(gl.getUniformLocation(program, 'daylight'), 1);
         gl.uniform1f(gl.getUniformLocation(program, 'weather'), 0);
         gl.uniform1f(gl.getUniformLocation(program, 'clock'), 0);
         gl.uniform3fv(gl.getUniformLocation(program, 'horizon'), [0.70, 0.83, 0.88]);
-        const mesh = new Float32Array([...carData, ...wheelData.flatMap((wheel, i) => {
+        const shadow: number[] = [];
+        const shadowPoint = (angle: number): V => [
+          1.13 * Math.cos(angle), -0.025, 1.88 * Math.sin(angle),
+        ];
+        for (let i = 0; i < 40; i++) {
+          face(shadow, [0, -0.025, 0], shadowPoint((i + 1) * Math.PI / 20),
+            shadowPoint(i * Math.PI / 20), [0.58, 0.71, 0.76]);
+        }
+        const mesh = new Float32Array([...shadow, ...carData, ...wheelData.flatMap((wheel, i) => {
           const positioned = wheel.slice();
           for (let j = 0; j < positioned.length; j += 9) {
             positioned[j] += (i % 2 ? 1 : -1) * 0.85;
