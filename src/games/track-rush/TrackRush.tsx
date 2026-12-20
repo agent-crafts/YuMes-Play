@@ -340,6 +340,16 @@ export function TrackRush({
         [1.42, 0.84, 0.32, 0.78, 0.67],
         [1.65, 0.64, 0.38, 0.62, 0.58],
       ], paint);
+      // Match the roof stripes on the sloping hood.
+      for (const center of [-0.15, 0.15]) {
+        const hood = [[0.94, 0.814], [1.42, 0.67], [1.62, 0.619]];
+        for (let i = 0; i < hood.length - 1; i++) {
+          const [z0, y0] = hood[i], [z1, y1] = hood[i + 1];
+          const left = center - 0.055, right = center + 0.055, lift = 0.009;
+          panel(carData, [left, y0 + lift, z0], [left, y1 + lift, z1],
+            [right, y1 + lift, z1], [right, y0 + lift, z0], [0.94, 0.96, 1]);
+        }
+      }
       // Closed cab with chamfered roof and inset dark windows.
       shell([
         [-0.56, 0.72, 0.78, 0.66, 0.86],
