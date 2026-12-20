@@ -479,7 +479,7 @@ export function TrackRushProfile({
           <div className="rp-actions">
             <button type="button" className="rp-color" onClick={() => setColorPickerOpen(true)}>
               <Palette size={16} />
-              {ar ? 'تخصيص العربية' : 'Customize car'}
+              {ar ? 'لون العربية' : 'Car color'}
               <span className="rp-color-swatch" style={{ background: color }} />
             </button>
           </div>
