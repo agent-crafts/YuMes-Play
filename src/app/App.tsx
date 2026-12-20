@@ -25,6 +25,8 @@ import { Brand } from '../components/Brand';
 import { GameCard } from '../components/GameCard';
 import { GameArt } from '../components/GameArt';
 import { Modal } from '../components/Modal';
+import { InstallSuggestionModal } from '../components/InstallSuggestionModal';
+import { dismissInstallSuggestion, isInstallSuggestionDismissed } from '../core/installSuggestion';
 import { Journey, GameJourney } from '../components/Journey';
 import { ThemePicker } from '../components/ThemePicker';
 import { LanguagePicker } from '../components/LanguagePicker';
@@ -95,6 +97,7 @@ export function App() {
   };
   const [panel, setPanel] = useState<'install' | 'themes' | 'language' | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
+  const [installDismissed, setInstallDismissed] = useState(() => isInstallSuggestionDismissed());
   const [standalone, setStandalone] = useState(
     () =>
       matchMedia('(display-mode: standalone)').matches ||
@@ -518,6 +521,16 @@ export function App() {
             {t.close}
           </button>
         </Modal>
+      )}
+      {!standalone && !installDismissed && page === 'home' && !panel && !gameRoute.startsWith('#game/') && (
+        <InstallSuggestionModal ar={ar} onInstall={() => {
+          dismissInstallSuggestion();
+          setInstallDismissed(true);
+          void install();
+        }} onDismiss={() => {
+          dismissInstallSuggestion();
+          setInstallDismissed(true);
+        }} />
       )}
       {panel === 'install' && (
         <Modal title={t.installTitle} closeLabel={t.close} onClose={() => setPanel(null)}>
