@@ -1959,6 +1959,8 @@ export function TrackRush({
       const challenges = world === 'valley' && !preview
         ? createValleyChallenges(lapLength, RUSH_CONFIG.laps)
         : null;
+      let valleyMesh: number[] = [];
+      let valleyMeshAt = -Infinity;
       // Advance the race simulation before rendering each frame.
       function updateRace(now: number, dt: number) {
         if (ready > 0 && !paused.current) {
@@ -2160,7 +2162,14 @@ export function TrackRush({
           }
           gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 9);
         };
-        if (challenges) drawTransient(buildValleyScenery(challenges, distance, elapsed, road, deck, height));
+        if (challenges) {
+          // Wildlife animation is sampled at 20 Hz while the camera remains smooth.
+          if (elapsed - valleyMeshAt >= 0.05 || valleyMeshAt === -Infinity) {
+            valleyMesh = buildValleyScenery(challenges, distance, elapsed, road, deck, height);
+            valleyMeshAt = elapsed;
+          }
+          drawTransient(valleyMesh);
+        }
         if (!preview && weather > .15) {
           drawTransient(weatherMesh(cz, seconds, weather, snow, road, deck));
         }

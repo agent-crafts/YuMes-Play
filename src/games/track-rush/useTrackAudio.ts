@@ -219,7 +219,8 @@ export function useTrackAudio({
         .sort((a, b) => Math.abs(a.distance - distance - 25) - Math.abs(b.distance - distance - 25))[0];
       if (!nearby) return;
       const index = calls.get(nearby.distance) ?? 0;
-      const animal = nearby.species[index % nearby.species.length];
+      const animal = nearby.species.find(s => s.shape === 'elephant');
+      if (!animal) return;
       const proximity = Math.max(.35, 1 - Math.abs(nearby.distance - distance - 20) / 130);
       playWildlifeCall(ctx, bus, animal, nearby.side * .55, proximity, index);
       calls.set(nearby.distance, index + 1);

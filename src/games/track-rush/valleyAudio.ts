@@ -78,6 +78,32 @@ export function playWildlifeCall(
   const start = ctx.currentTime + .02;
   const pitch = animal.pitch * (variant % 2 ? 1.07 : .97);
   // Birds retain their bright chirps. Mammals use breath and resonant calls.
+  if (animal.shape === 'elephant') {
+    // A rising trumpet with a breathy attack and moving resonances.
+    const duration = 1.15;
+    for (let h = 1; h <= 7; h++) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const formant = ctx.createBiquadFilter(), stereo = ctx.createStereoPanner();
+      const hz = 210 * h;
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(hz * .75, start);
+      osc.frequency.exponentialRampToValueAtTime(hz * 1.55, start + .38);
+      osc.frequency.exponentialRampToValueAtTime(hz * 1.13, start + duration);
+      formant.type = 'bandpass';
+      formant.frequency.setValueAtTime(720, start);
+      formant.frequency.exponentialRampToValueAtTime(1450, start + .4);
+      formant.frequency.exponentialRampToValueAtTime(850, start + duration);
+      formant.Q.value = 1.1;
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(.11 * volume / h, start + .16);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      stereo.pan.value = pan;
+      osc.connect(formant); formant.connect(gain); gain.connect(stereo); stereo.connect(bus);
+      osc.onended = () => { osc.disconnect(); formant.disconnect(); gain.disconnect(); stereo.disconnect(); };
+      osc.start(start); osc.stop(start + duration + .01);
+    }
+    return;
+  }
   if (animal.voice !== 'chirp') {
     const duration = animal.voice === 'rumble' ? .95 : animal.voice === 'low' ? .68 : .42;
     for (let n = 0; n < 2; n++) {
