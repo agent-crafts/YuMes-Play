@@ -427,7 +427,8 @@ export function TrackRushProfile({
  .rp-facts span{border-color:#82948a55;padding:3px 8px;font-size:11px}
  .rp-play{width:auto;min-height:42px;padding:9px 22px;border-radius:10px;gap:7px;font-size:14px}
  .rp-play svg{width:16px;height:16px}
- .rp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ .rp-tools{display:flex;align-items:center;gap:2px;flex-shrink:0}
+ .rp-palette{display:grid;place-items:center;width:38px;height:38px;padding:5px;border:1px solid #82948a66;border-radius:10px;background:var(--surface, #315e46);cursor:pointer}
  .rp-color{min-height:34px;padding:6px 12px;border-radius:9px;font-size:13px;gap:6px;cursor:pointer}
  .rp-color{display:inline-flex;align-items:center;justify-content:center;border:1px solid #82948a66;background:transparent;color:inherit;font:inherit;font-size:13px}
  .rp-color-swatch{width:12px;height:12px;border-radius:50%;border:1px solid #82948a88}
@@ -466,23 +467,28 @@ export function TrackRushProfile({
         <div className="rp-copy">
           <div className="rp-meta-top">
             <h1>{ar ? (game.titleAr ?? game.title) : game.title}</h1>
-            <button
-              className="rp-save"
-              aria-label={trackText(ar, 'Save game')}
-              aria-pressed={saved}
-              onClick={onSave}
-            >
-              <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
-            </button>
+            <div className="rp-tools">
+              <button
+                type="button"
+                className="rp-palette"
+                aria-label={ar ? 'لون العربية' : 'Car color'}
+                title={ar ? 'لون العربية' : 'Car color'}
+                onClick={() => setColorPickerOpen(true)}
+                style={{ color }}
+              >
+                <Palette size={22} />
+              </button>
+              <button
+                className="rp-save"
+                aria-label={trackText(ar, 'Save game')}
+                aria-pressed={saved}
+                onClick={onSave}
+              >
+                <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} />
+              </button>
+            </div>
           </div>
           <p>{trackText(ar, 'Drive your car and discover new roads and worlds.')}</p>
-          <div className="rp-actions">
-            <button type="button" className="rp-color" onClick={() => setColorPickerOpen(true)}>
-              <Palette size={16} />
-              {ar ? 'لون العربية' : 'Car color'}
-              <span className="rp-color-swatch" style={{ background: color }} />
-            </button>
-          </div>
         </div>
       </section>
       {colorPickerOpen && (
