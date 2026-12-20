@@ -17,7 +17,7 @@ export function playValleySound(
     osc.frequency.setValueAtTime(hz, at);
     osc.frequency.exponentialRampToValueAtTime(end, at + duration);
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(volume * 2.5, at + Math.min(0.045, duration / 4));
+    gain.gain.exponentialRampToValueAtTime(volume * (sound === 'birds' || sound === 'water' ? 4 : 2.5), at + Math.min(0.045, duration / 4));
     gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     stereo.pan.value = pan;
     if (formant) {
@@ -77,26 +77,68 @@ export function playWildlifeCall(
 ) {
   const start = ctx.currentTime + .02;
   const pitch = animal.pitch * (variant % 2 ? 1.07 : .97);
-  const length = animal.voice === 'rumble' ? .85 : animal.voice === 'low' ? .62
-    : animal.voice === 'chirp' ? .16 : .38;
-  const repeats = animal.voice === 'chirp' ? 4 : 2;
-  for (let n = 0; n < repeats; n++) {
-    const at = start + n * (length + .11);
-    for (let h = 1; h <= 3; h++) {
-      const osc = ctx.createOscillator(), gain = ctx.createGain(), stereo = ctx.createStereoPanner();
-      osc.type = animal.voice === 'bleat' || animal.voice === 'rumble' ? 'triangle' : 'sine';
-      const base = pitch * h;
-      osc.frequency.setValueAtTime(base * .9, at);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.12, at + length * .35);
-      osc.frequency.exponentialRampToValueAtTime(base * .78, at + length);
-      const level = Math.max(.0001, .15 * volume / (h * h));
+  // Birds retain their bright chirps. Mammals use breath and resonant calls.
+  if (animal.voice !== 'chirp') {
+    const duration = animal.voice === 'rumble' ? .95 : animal.voice === 'low' ? .68 : .42;
+    for (let n = 0; n < 2; n++) {
+      const at = start + n * (duration + .22);
+      const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      const breath = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain(), panNode = ctx.createStereoPanner();
+      breath.buffer = noise;
+      filter.type = 'bandpass';
+      filter.Q.value = 1.2;
+      filter.frequency.setValueAtTime(pitch * 2.4, at);
+      filter.frequency.exponentialRampToValueAtTime(pitch * 1.4, at + duration);
+      panNode.pan.value = pan;
       gain.gain.setValueAtTime(.0001, at);
-      gain.gain.exponentialRampToValueAtTime(level, at + Math.min(.07, length / 3));
-      gain.gain.exponentialRampToValueAtTime(.0001, at + length);
+      gain.gain.exponentialRampToValueAtTime(.12 * volume, at + duration * .2);
+      gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+      breath.connect(filter); filter.connect(gain); gain.connect(panNode); panNode.connect(bus);
+      breath.onended = () => { breath.disconnect(); filter.disconnect(); gain.disconnect(); panNode.disconnect(); };
+      breath.start(at); breath.stop(at + duration + .01);
+      for (let h = 1; h <= 4; h++) {
+        const osc = ctx.createOscillator(), envelope = ctx.createGain();
+        const resonance = ctx.createBiquadFilter(), stereo = ctx.createStereoPanner();
+        osc.type = 'triangle';
+        const base = pitch * h;
+        osc.frequency.setValueAtTime(base * .82, at);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.1, at + duration * .3);
+        osc.frequency.exponentialRampToValueAtTime(base * .76, at + duration);
+        resonance.type = 'bandpass';
+        resonance.frequency.setValueAtTime(pitch * 2.5, at);
+        resonance.frequency.exponentialRampToValueAtTime(pitch * 1.8, at + duration);
+        resonance.Q.value = .7;
+        envelope.gain.setValueAtTime(.0001, at);
+        envelope.gain.exponentialRampToValueAtTime(.22 * volume / (h * h), at + duration * .2);
+        envelope.gain.exponentialRampToValueAtTime(.0001, at + duration);
+        stereo.pan.value = pan;
+        osc.connect(resonance); resonance.connect(envelope); envelope.connect(stereo); stereo.connect(bus);
+        osc.onended = () => { osc.disconnect(); resonance.disconnect(); envelope.disconnect(); stereo.disconnect(); };
+        osc.start(at); osc.stop(at + duration + .01);
+      }
+    }
+    return;
+  }
+  for (let n = 0; n < 4; n++) {
+    const at = start + n * .15;
+    for (let layer = 0; layer < 2; layer++) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), stereo = ctx.createStereoPanner();
+      const base = pitch * (layer ? 1.5 : 1);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base, at);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.45, at + .055);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.1, at + .12);
+      gain.gain.setValueAtTime(.0001, at);
+      gain.gain.exponentialRampToValueAtTime(.09 * volume / (layer + 1), at + .02);
+      gain.gain.exponentialRampToValueAtTime(.0001, at + .12);
       stereo.pan.value = pan;
       osc.connect(gain); gain.connect(stereo); stereo.connect(bus);
       osc.onended = () => { osc.disconnect(); gain.disconnect(); stereo.disconnect(); };
-      osc.start(at); osc.stop(at + length + .01);
+      osc.start(at); osc.stop(at + .13);
     }
   }
+
 }

@@ -240,7 +240,7 @@ export function useTrackAudio({
         const nearPond = notice?.kind && notice.meters < 35;
         playValleySound(ctx, bus, nearPond && count % 3 === 2 ? 'water' : 'birds', count++);
       }
-    }, 4800);
+    }, 3000);
     return () => window.clearInterval(timer);
   }, [preview, valley, hud.done, soundRef, paused]);
 

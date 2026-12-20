@@ -224,7 +224,10 @@ export function buildValleyScenery(
   }
   function drawAnimal(spec: WildlifeSpecies, x: number, y: number, z: number, dir: number, t: number) {
     const s = spec.size, c = spec.color, ac = spec.accent, shape = spec.shape;
-    const p = (dx: number, dy: number, dz: number): V => [x + dir*dx*s, y + dy*s, z + dz*s];
+    const phase = t * 5.2;
+    const bob = Math.sin(phase * 2) * .025;
+    const p = (dx: number, dy: number, dz: number): V =>
+      [x + dir*dx*s, y + (dy + bob)*s, z + dz*s];
     const ball = (dx: number, dy: number, dz: number, a: number, b: number, d: number, col: V) => {
       const q = p(dx,dy,dz); animalOval(q[0],q[1],q[2],a*s,b*s,d*s,col);
     };
@@ -254,16 +257,22 @@ export function buildValleyScenery(
     const body = heavy || elephant ? .95 : .73;
     ball(0,leg+.3,0,body,.4 + (elephant ? .18 : 0),.34 + (elephant ? .12 : 0),c);
     for (const side of [-1,1]) for (const end of [-1,1]) {
-      const step = Math.sin(t*6 + side*end)*.09;
-      line([end*body*.62,leg+.18,side*.22],[end*body*.62+step,.05,side*.22],
-        elephant || heavy ? .14 : .075,c);
+      const cycle = phase + (side * end > 0 ? 0 : Math.PI);
+      const stride = Math.sin(cycle) * (elephant ? .16 : .24);
+      const lift = Math.max(0, Math.cos(cycle)) * .15;
+      const hip: V = [end*body*.62,leg+.18,side*.22];
+      const knee: V = [end*body*.62 + stride*.5 - .07,leg*.46 + lift*.4,side*.22];
+      const foot: V = [end*body*.62 + stride,.06 + lift,side*.22];
+      line(hip,knee,elephant || heavy ? .14 : .08,c);
+      line(knee,foot,elephant || heavy ? .11 : .06,c);
+      ball(foot[0]+.035,foot[1]-.025,foot[2],.105,.06,.075,ac);
     }
-    const neckTop = tall ? 2.95 : camel ? 1.95 : leg + .68;
+    const neckTop = (tall ? 2.95 : camel ? 1.95 : leg + .68) + Math.sin(phase)*.055;
     const hx = tall ? .9 : .91;
     line([.52,leg+.25,0],[hx,neckTop,0],tall ? .15 : .18,c);
     ball(hx+.1,neckTop,0,.3,.21,.2,c);
     ball(hx+.3,neckTop-.08,0,.2,.15,.16,ac);
-    line([-.7,leg+.35,0],[-.9,leg+.03,0],.055,ac);
+    line([-.7,leg+.35,0],[-.95,leg+.02,Math.sin(phase*.7)*.14],.055,ac);
     if (elephant) {
       for (const k of [-1,1]) {
         ball(hx-.17,neckTop-.06,k*.34,.24,.39,.12,ac);
