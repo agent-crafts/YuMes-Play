@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { RUSH_CONFIG } from './config';
-import { playValleySound, playWildlifeCall } from './valleyAudio';
 import { valleyWildlifeGroups } from './valleyWildlife';
+import { prepareValleySounds, playPreparedSound, type ValleySound } from './valleySoundBank';
 import type { ValleyNotice } from './valleyChallenges';
 
 interface AudioInputs {
@@ -33,6 +33,7 @@ export function useTrackAudio({
 }: AudioInputs) {
   const audio = useRef<AudioContext | null>(null);
   const cueBus = useRef<GainNode | null>(null);
+  const soundBank = useRef(new Map<ValleySound, AudioBuffer>());
   const audioDispose = useRef<(() => void) | null>(null);
   const finished = useRef(false);
   const previousCount = useRef<number | null>(null);
@@ -41,7 +42,7 @@ export function useTrackAudio({
   function unlockAudio() {
     if (preview || !soundRef.current) return;
     if (audio.current) {
-      void audio.current.resume().catch(() => {});
+      if (audio.current.state === 'suspended') void audio.current.resume().catch(() => {});
       return;
     }
 
@@ -60,6 +61,7 @@ export function useTrackAudio({
       cues.gain.value = 1.1;
       cues.connect(master);
       cueBus.current = cues;
+      if (valley) void prepareValleySounds(soundBank.current);
 
       // Noise is played only for short gestures. There is no looping audio.
       const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.5), ctx.sampleRate);
@@ -128,6 +130,7 @@ export function useTrackAudio({
         void ctx.close().catch(() => {});
         audio.current = null;
         cueBus.current = null;
+        soundBank.current.clear();
       };
       void ctx.resume().catch(() => {});
     } catch {
@@ -198,7 +201,8 @@ export function useTrackAudio({
     const play = () => {
       const ctx = audio.current, bus = cueBus.current;
       if (ctx?.state === 'running' && bus && soundRef.current && !paused.current)
-        playValleySound(ctx, bus, sound, count++);
+        playPreparedSound(ctx, bus, soundBank.current, sound, 1, 0);
+      count++;
     };
     play();
     const timer = window.setInterval(play, sound === 'train' ? 4000 : 2300);
@@ -222,7 +226,7 @@ export function useTrackAudio({
       const animal = nearby.species.find(s => s.shape === 'elephant');
       if (!animal) return;
       const proximity = Math.max(.35, 1 - Math.abs(nearby.distance - distance - 20) / 130);
-      playWildlifeCall(ctx, bus, animal, nearby.side * .55, proximity, index);
+      playPreparedSound(ctx, bus, soundBank.current, 'elephant', proximity, nearby.side * .55);
       calls.set(nearby.distance, index + 1);
     }, 1600);
     return () => window.clearInterval(timer);
@@ -239,7 +243,8 @@ export function useTrackAudio({
       if (ctx?.state === 'running' && bus && soundRef.current && !paused.current &&
           !finished.current && !notice?.blocked) {
         const nearPond = notice?.kind && notice.meters < 35;
-        playValleySound(ctx, bus, nearPond && count % 3 === 2 ? 'water' : 'birds', count++);
+        playPreparedSound(ctx, bus, soundBank.current, nearPond && count % 3 === 2 ? 'water' : 'birds', 1, 0);
+        count++;
       }
     }, 3000);
     return () => window.clearInterval(timer);

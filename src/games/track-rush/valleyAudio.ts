@@ -2,7 +2,7 @@ import type { ValleyAnimal } from './valleyChallenges';
 
 // Short, layered sounds keep the valley alive without continuous engine noise.
 export function playValleySound(
-  ctx: AudioContext, bus: AudioNode,
+  ctx: BaseAudioContext, bus: AudioNode,
   sound: ValleyAnimal | 'people' | 'train' | 'birds' | 'water',
   variation = 0,
 ) {
@@ -73,7 +73,7 @@ export function playValleySound(
 import type { WildlifeSpecies } from './valleyWildlife';
 
 export function playWildlifeCall(
-  ctx: AudioContext, bus: AudioNode, animal: WildlifeSpecies, pan: number, volume: number, variant: number,
+  ctx: BaseAudioContext, bus: AudioNode, animal: WildlifeSpecies, pan: number, volume: number, variant: number,
 ) {
   const start = ctx.currentTime + .02;
   const pitch = animal.pitch * (variant % 2 ? 1.07 : .97);
