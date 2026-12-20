@@ -2,8 +2,6 @@ import { trackText } from './i18n';
 import { TrackRush } from './TrackRush';
 import {
   Bookmark,
-  ChevronRight,
-  LockKeyhole,
   Play,
   Mountain,
   Trees,
@@ -414,8 +412,25 @@ export function TrackRushProfile({
    .rp-hero{grid-template-columns:minmax(0,1fr)}
    .rp-art{height:clamp(140px,40vw,220px);min-height:0}
    .rp-copy{padding:12px 14px 14px}
-   .rp-play{width:100%}
+   .rp-play{width:auto}
  }
+
+ .rp-map-title{font-size:20px;margin:22px 0 12px}
+ .rp-roadmap{overflow:hidden;border-radius:18px;isolation:isolate;background:#244536}
+ .rp-map-stage{margin:0;padding:0}
+ .rp-map-stop{position:relative;height:clamp(142px,24vw,210px);overflow:hidden}
+ .rp-map-scene{position:absolute;inset:0;pointer-events:none}
+ .rp-map-scene> *{width:100%;height:100%}
+ .rp-map-stop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#14251e55,transparent 28%,transparent 72%,#14251e66);pointer-events:none}
+ .rp-map-trail{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+ .rp-map-stage-title{position:absolute;z-index:2;top:8px;inset-inline-start:12px;margin:0;padding:5px 10px;border-radius:8px;background:#132a23d9;color:white;font-size:12px}
+ .rp-map-node{position:absolute;z-index:3;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;gap:5px;background:none;border:0;padding:0;color:white;cursor:pointer;font:inherit}
+ .rp-map-right .rp-map-node{left:75%}
+ .rp-map-left .rp-map-node{left:25%}
+ .rp-map-number{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#b9ec77;color:#193e2a;border:3px solid #e8ffd1;font-size:16px;font-weight:800;box-shadow:0 3px 12px #10251e99}
+ .rp-map-name{position:absolute;top:calc(100% + 5px);display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:42vw;padding:5px 8px;border-radius:8px;background:#14251ee8;font-size:12px;font-weight:700;line-height:1.3}
+ .rp-map-node:focus-visible{outline:3px solid white;outline-offset:4px;border-radius:50%}
+ .rp-map-node:hover .rp-map-number{background:#d9ffa4}
  `}</style>
       <section className="rp-hero">
         <div className="rp-art">
@@ -445,175 +460,42 @@ export function TrackRushProfile({
           </button>
         </div>
       </section>
-      <h2 style={{ margin: '28px 0 8px' }}>{trackText(ar, 'Choose Your Adventure')}</h2>
-      <section>
-        <div className="rp-heading">
-          <h2>{trackText(ar, 'Nature')}</h2>
-          <p>{trackText(ar, '6 adventures available')}</p>
-        </div>
-        <div className="rp-worlds">
-          {worlds.map((w, i) => (
-            <button
-              key={w.id}
-              className="rp-world"
-              onClick={() =>
-                onPlay(
-                  i === 5
-                    ? 'flowers'
-                    : i === 4
-                      ? 'desert'
-                      : i === 3
-                        ? 'snow'
-                        : i === 2
-                          ? 'island'
-                          : i === 1
-                            ? 'forest'
-                            : 'valley',
-                )
-              }
-            >
-              <div className="rp-world-art">
-                {i >= 1 ? (
-                  <TrackRush
-                    ar={ar}
-                    world={
-                      i === 5
-                        ? 'flowers'
-                        : i === 4
-                          ? 'desert'
-                          : i === 3
-                            ? 'snow'
-                            : i === 2
-                              ? 'island'
-                              : 'forest'
-                    }
-                    preview
-                    onExit={() => {}}
-                  />
-                ) : (
-                  <WorldArt world={w} />
-                )}
-                <span className="rp-status">
-                  {i < 6 ? <Play size={12} /> : <LockKeyhole size={12} />}{' '}
-                  {i < 6 ? trackText(ar, 'Available') : trackText(ar, 'Coming soon')}
-                </span>
-              </div>
-              <div className="rp-world-copy">
-                <w.icon size={23} />
-                <div>
-                  <strong>{ar ? w.ar : w.en}</strong>
-                  <small>
-                    {trackText(ar, 'Adventure')} {String(i + 1).padStart(2, '0')}
-                  </small>
-                </div>
-                {i < 6 && <ChevronRight size={18} />}
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-      {[
-        {
-          id: 'living',
-          en: 'Cities & Villages',
-          ar: 'مدن وقرى',
-          desc: trackText(ar, 'Cities, villages and cultures'),
-          items: living,
-        },
-        {
-          id: 'fantasy',
-          en: 'Fantasy',
-          ar: 'الخيال',
-          desc: trackText(ar, 'Adventures beyond reality'),
-          items: fantasy,
-        },
-      ].map((group) => (
-        <section key={group.id}>
-          <div className="rp-heading">
-            <h2>{ar ? group.ar : group.en}</h2>
-            <p>
-              {group.desc} · {trackText(ar, '6 adventures available')}
-            </p>
-          </div>
-          <div className="rp-worlds">
-            {group.items.map((w) => {
-              const active = true;
+      <h2 className="rp-map-title">{trackText(ar, 'Choose Your Adventure')}</h2>
+      <div className="rp-roadmap">
+        {[
+          { id: 'nature', title: trackText(ar, 'Nature'), items: worlds },
+          { id: 'living', title: ar ? 'مدن وقرى' : 'Cities & Villages', items: living },
+          { id: 'fantasy', title: ar ? 'الخيال' : 'Fantasy', items: fantasy },
+        ].map((group, groupIndex) => (
+          <section key={group.id} className="rp-map-stage" aria-label={group.title}>
+            {group.items.map((w, i) => {
+              const index = groupIndex * 6 + i;
+              const world = w.id as NonNullable<Parameters<typeof onPlay>[0]>;
+              const right = index % 2 === 0;
               return (
-                <button
-                  key={w.id}
-                  className="rp-world"
-                  disabled={!active}
-                  onClick={() =>
-                    onPlay(
-                      w.id as
-                        | 'city'
-                        | 'nile'
-                        | 'coastal'
-                        | 'alpine'
-                        | 'arabian'
-                        | 'future'
-                        | 'candy'
-                        | 'dino'
-                        | 'sky'
-                        | 'ocean'
-                        | 'magic'
-                        | 'space',
-                    )
-                  }
-                >
-                  <div className="rp-world-art">
-                    {active ? (
-                      <TrackRush
-                        ar={ar}
-                        world={
-                          w.id as
-                            | 'city'
-                            | 'nile'
-                            | 'coastal'
-                            | 'alpine'
-                            | 'arabian'
-                            | 'future'
-                            | 'candy'
-                            | 'dino'
-                            | 'sky'
-                            | 'ocean'
-                            | 'magic'
-                            | 'space'
-                        }
-                        preview
-                        onExit={() => {}}
-                      />
+                <div key={w.id} className={'rp-map-stop ' + (right ? 'rp-map-right' : 'rp-map-left')}>
+                  <div className="rp-map-scene" aria-hidden="true">
+                    {world === 'valley' ? (
+                      <WorldArt world={worlds[0]} />
                     ) : (
-                      <div
-                        style={{
-                          height: '100%',
-                          display: 'grid',
-                          placeItems: 'center',
-                          background: 'linear-gradient(135deg,#587d83,#8ca6a1)',
-                          color: 'white',
-                        }}
-                      >
-                        <w.icon size={48} />
-                      </div>
+                      <TrackRush ar={ar} world={world} preview onExit={() => {}} />
                     )}
-                    <span className="rp-status">
-                      {active ? <Play size={12} /> : <LockKeyhole size={12} />}{' '}
-                      {active ? trackText(ar, 'Available') : trackText(ar, 'Coming soon')}
-                    </span>
                   </div>
-                  <div className="rp-world-copy">
-                    <w.icon size={23} />
-                    <div>
-                      <strong>{ar ? w.ar : w.en}</strong>
-                    </div>
-                    {active && <ChevronRight size={18} />}
-                  </div>
-                </button>
+                  <svg className="rp-map-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={right ? 'M50 0 C50 22 75 22 75 50 S50 78 50 100' : 'M50 0 C50 22 25 22 25 50 S50 78 50 100'} fill="none" stroke="#17241f" strokeWidth="8" opacity=".85" vectorEffect="non-scaling-stroke"/>
+                    <path d={right ? 'M50 0 C50 22 75 22 75 50 S50 78 50 100' : 'M50 0 C50 22 25 22 25 50 S50 78 50 100'} fill="none" stroke="#e4f1c9" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke"/>
+                  </svg>
+                  {i === 0 && <h3 className="rp-map-stage-title">{group.title}</h3>}
+                  <button className="rp-map-node" onClick={() => onPlay(world)} aria-label={`${trackText(ar, 'Adventure')} ${index + 1}: ${ar ? w.ar : w.en}`}>
+                    <span className="rp-map-number">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="rp-map-name">{ar ? w.ar : w.en}<Play size={13} fill="currentColor" /></span>
+                  </button>
+                </div>
               );
             })}
-          </div>
-        </section>
-      ))}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
