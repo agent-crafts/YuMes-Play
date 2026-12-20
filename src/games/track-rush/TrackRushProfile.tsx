@@ -469,7 +469,6 @@ export function TrackRushProfile({
           <p>{trackText(ar, 'Little roads. Big adventures. Explore colorful 3D worlds.')}</p>
           <div className="rp-facts">
             <span>{trackText(ar, 'Adventure & exploration')}</span>
-            <span>{trackText(ar, '3D')}</span>
             <span>{trackText(ar, 'Single player')}</span>
           </div>
           <button className="rp-play" onClick={() => onPlay(nextAdventure.id as NonNullable<Parameters<typeof onPlay>[0]>)}>
