@@ -1,4 +1,5 @@
 import { trackText } from './i18n';
+import { RUSH_CONFIG } from './config';
 import { TrackRush } from './TrackRush';
 import {
   Bookmark,
@@ -347,6 +348,15 @@ export function getTrackResumeDetails(world: string, ar: boolean) {
 import { TrackRushCardArt } from './TrackRushCardArt';
 export { TrackRushCardArt };
 
+function isAdventureCompleted(world: string): boolean {
+  try {
+    return Number(localStorage.getItem('rush-best-' + world) || 0) >=
+      RUSH_CONFIG.lapLength * RUSH_CONFIG.laps;
+  } catch {
+    return false;
+  }
+}
+
 export function TrackRushProfile({
   game,
   ar,
@@ -427,10 +437,11 @@ export function TrackRushProfile({
  .rp-map-node{position:absolute;z-index:3;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;gap:5px;background:none;border:0;padding:0;color:white;cursor:pointer;font:inherit}
  .rp-map-right .rp-map-node{left:75%}
  .rp-map-left .rp-map-node{left:25%}
- .rp-map-number{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#b9ec77;color:#193e2a;border:3px solid #e8ffd1;font-size:16px;font-weight:800;box-shadow:0 3px 12px #10251e99}
+ .rp-map-number{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#515b66a6;color:#fff;border:1px solid #ffffff80;backdrop-filter:blur(8px);font-size:16px;font-weight:800;box-shadow:0 3px 12px #10251e66}
  .rp-map-name{position:absolute;top:calc(100% + 5px);display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:42vw;padding:5px 8px;border-radius:8px;background:#14251ee8;font-size:12px;font-weight:700;line-height:1.3}
  .rp-map-node:focus-visible{outline:3px solid white;outline-offset:4px;border-radius:50%}
- .rp-map-node:hover .rp-map-number{background:#d9ffa4}
+ .rp-map-number.is-completed{background:#b9ec77b8;color:#193e2a;border-color:#e8ffd1;box-shadow:0 0 12px #b9ec7740}
+ .rp-map-node:hover .rp-map-number{filter:brightness(1.15)}
  `}</style>
       <section className="rp-hero">
         <div className="rp-art">
@@ -472,6 +483,7 @@ export function TrackRushProfile({
               const index = groupIndex * 6 + i;
               const world = w.id as NonNullable<Parameters<typeof onPlay>[0]>;
               const right = index % 2 === 0;
+              const completed = isAdventureCompleted(world);
               return (
                 <div key={w.id} className={'rp-map-stop ' + (right ? 'rp-map-right' : 'rp-map-left')}>
                   <div className="rp-map-scene" aria-hidden="true">
@@ -486,8 +498,8 @@ export function TrackRushProfile({
                     <path d={right ? 'M50 0 C50 22 75 22 75 50 S50 78 50 100' : 'M50 0 C50 22 25 22 25 50 S50 78 50 100'} fill="none" stroke="#e4f1c9" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke"/>
                   </svg>
                   {i === 0 && <h3 className="rp-map-stage-title">{group.title}</h3>}
-                  <button className="rp-map-node" onClick={() => onPlay(world)} aria-label={`${trackText(ar, 'Adventure')} ${index + 1}: ${ar ? w.ar : w.en}`}>
-                    <span className="rp-map-number">{String(index + 1).padStart(2, '0')}</span>
+                  <button className="rp-map-node" onClick={() => onPlay(world)} aria-label={`${trackText(ar, 'Adventure')} ${index + 1}: ${ar ? w.ar : w.en}${completed ? (ar ? '، مكتملة' : ', completed') : ''}`}>
+                    <span className={'rp-map-number' + (completed ? ' is-completed' : '')}>{String(index + 1).padStart(2, '0')}</span>
                     <span className="rp-map-name">{ar ? w.ar : w.en}<Play size={13} fill="currentColor" /></span>
                   </button>
                 </div>
