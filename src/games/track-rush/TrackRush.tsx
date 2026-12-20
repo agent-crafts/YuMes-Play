@@ -18,6 +18,7 @@ export function TrackRush({
   onExit,
   world = 'valley',
   preview = false,
+  carPreviewColor,
   durationSeconds = RUSH_CONFIG.durationSeconds,
 }: {
   ar: boolean;
@@ -42,6 +43,7 @@ export function TrackRush({
     | 'magic'
     | 'space';
   preview?: boolean;
+  carPreviewColor?: string;
   durationSeconds?: number;
 }) {
   const t = (key: TrackTextKey) => trackText(ar, key);
@@ -183,7 +185,7 @@ export function TrackRush({
   const soundRef = useRef(true);
   const speedAudio = useRef(0);
   const [snapshot, setSnapshot] = useState<string | undefined>(() =>
-    preview ? previewCache.get(world) : undefined,
+    preview && !carPreviewColor ? previewCache.get(world) : undefined,
   );
   useEffect(() => {
     const canvas = ref.current;
@@ -192,7 +194,7 @@ export function TrackRush({
     let dispose = () => {};
     const render = () => {
       if (cancelled) return;
-      if (preview && previewCache.has(world)) {
+      if (preview && !carPreviewColor && previewCache.has(world)) {
         setSnapshot(previewCache.get(world));
         return;
       }
@@ -308,7 +310,7 @@ export function TrackRush({
         panel(carData, b[3], b[2], b[1], b[0], col);
       };
       // Compact closed-cabin pickup with rounded fenders.
-      const paint: V = carColorRgb(readCarColor());
+      const paint: V = carColorRgb(carPreviewColor ?? readCarColor());
       const trim: V = [0.055, 0.075, 0.105];
       const silver: V = [0.55, 0.61, 0.69];
       const tube = (a: V, b: V, radius: number, color: V) => {
@@ -1777,6 +1779,62 @@ export function TrackRush({
         chunks.set(index, { buffer, count: data.length / 9 });
         data.length = 0;
       };
+      if (carPreviewColor) {
+        canvas.width = 480;
+        canvas.height = 250;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0.70, 0.83, 0.88, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.useProgram(program);
+        const eyePosition: V = [2.8, 2.25, 4.1];
+        const target: V = [0, 0.65, 0];
+        const back = unit(sub(eyePosition, target));
+        const right = unit(cross([0, 1, 0], back));
+        const up = cross(back, right);
+        gl.uniformMatrix4fv(view, false, new Float32Array([
+          right[0], up[0], back[0], 0,
+          right[1], up[1], back[1], 0,
+          right[2], up[2], back[2], 0,
+          -dot(right, eyePosition), -dot(up, eyePosition), -dot(back, eyePosition), 1,
+        ]));
+        gl.uniform3fv(eye, eyePosition);
+        gl.uniform1f(aspect, canvas.width / canvas.height);
+        gl.uniform1f(gl.getUniformLocation(program, 'zoom'), 2.05);
+        gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), unit([0.5, 1, 0.7]));
+        gl.uniform1f(gl.getUniformLocation(program, 'daylight'), 1);
+        gl.uniform1f(gl.getUniformLocation(program, 'weather'), 0);
+        gl.uniform1f(gl.getUniformLocation(program, 'clock'), 0);
+        gl.uniform3fv(gl.getUniformLocation(program, 'horizon'), [0.70, 0.83, 0.88]);
+        const mesh = new Float32Array([...carData, ...wheelData.flatMap((wheel, i) => {
+          const positioned = wheel.slice();
+          for (let j = 0; j < positioned.length; j += 9) {
+            positioned[j] += (i % 2 ? 1 : -1) * 0.85;
+            positioned[j + 1] += 0.37;
+            positioned[j + 2] += i < 2 ? -1.08 : 1.08;
+          }
+          return positioned;
+        })]);
+        gl.bindBuffer(gl.ARRAY_BUFFER, carBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+        for (const [i, name] of ['p', 'n', 'c'].entries()) {
+          const loc = gl.getAttribLocation(program, name);
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 9);
+        dispose = () => {
+          gl.deleteBuffer(carBuffer);
+          gl.deleteBuffer(skyBuffer);
+          gl.deleteProgram(skyProgram);
+          gl.deleteShader(skyVS);
+          gl.deleteShader(skyFS);
+          gl.deleteProgram(program);
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
+        };
+        return;
+      }
       buildChunk(0);
       gl.enable(gl.DEPTH_TEST);
       gl.clearColor(
@@ -2076,7 +2134,7 @@ export function TrackRush({
       cancelled = true;
       dispose();
     };
-  }, [world, preview, round, durationSeconds]);
+  }, [world, preview, round, durationSeconds, carPreviewColor]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!preview && e.key === 'Escape') onExit();
