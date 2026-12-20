@@ -440,12 +440,12 @@ export function TrackRushProfile({
  .rp-map-stop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#14251e55,transparent 28%,transparent 72%,#14251e66);pointer-events:none}
  .rp-map-trail{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
  .rp-map-stage-title{position:absolute;z-index:2;top:8px;inset-inline-start:12px;margin:0;padding:5px 10px;border-radius:8px;background:#132a23d9;color:white;font-size:12px}
- .rp-map-node{position:absolute;z-index:3;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;gap:5px;background:none;border:0;padding:0;color:white;cursor:pointer;font:inherit}
- .rp-map-right .rp-map-node{left:75%}
- .rp-map-left .rp-map-node{left:25%}
- .rp-map-number{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#515b66a6;color:#fff;border:1px solid #ffffff80;backdrop-filter:blur(8px);font-size:16px;font-weight:800;box-shadow:0 3px 12px #10251e66}
- .rp-map-name{position:absolute;top:calc(100% + 5px);display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:42vw;padding:5px 8px;border-radius:8px;background:#14251ee8;font-size:12px;font-weight:700;line-height:1.3}
- .rp-map-node:focus-visible{outline:3px solid white;outline-offset:4px;border-radius:50%}
+ .rp-map-node{position:absolute;z-index:3;inset:0;display:grid;place-items:center;gap:5px;background:none;border:0;padding:0;color:white;cursor:pointer;font:inherit}
+ .rp-map-right .rp-map-node{--node-x:75%}
+ .rp-map-left .rp-map-node{--node-x:25%}
+ .rp-map-number{position:absolute;left:var(--node-x);top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#515b66a6;color:#fff;border:1px solid #ffffff80;backdrop-filter:blur(8px);font-size:16px;font-weight:800;box-shadow:0 3px 12px #10251e66}
+ .rp-map-name{position:absolute;left:var(--node-x);transform:translateX(-50%);top:calc(50% + 27px);display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:42vw;padding:5px 8px;border-radius:8px;background:#14251ee8;font-size:12px;font-weight:700;line-height:1.3}
+ .rp-map-node:focus-visible{outline:3px solid white;outline-offset:-3px}
  .rp-map-number.is-completed{background:#b9ec77b8;color:#193e2a;border-color:#e8ffd1;box-shadow:0 0 12px #b9ec7740}
  .rp-map-node:not(:disabled):hover .rp-map-number{filter:brightness(1.15)}
  .rp-map-node:disabled{cursor:not-allowed}
