@@ -104,5 +104,7 @@ test('wildlife warning precedes visibility by 100 meters and walking continues a
   assert.ok(WILDLIFE_WALK_SECONDS > challengeDuration.deer);
   const state = createValleyChallenges(800, 3);
   advanceValleyChallenges(state, 100, 10, 0, .1);
-  assert.equal(valleyNotice(state, 100, 0).kind, 'deer');
+  assert.equal(valleyNotice(state, 100, 0).kind, null);
+  assert.equal(valleyNotice(state, 199, 0).kind, null);
+  assert.equal(valleyNotice(state, 200, 0).kind, 'deer');
 });

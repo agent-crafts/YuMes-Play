@@ -94,7 +94,8 @@ export function advanceValleyChallenges(
 }
 
 export function currentValleyChallenge(state: ValleyChallenges, distance: number) {
-  return state.events.find((event) => !event.passed && event.distance - distance <= challengeApproach(event.kind));
+  return state.events.find((event) =>
+    !event.passed && event.distance - distance <= (event.kind === 'deer' ? WILDLIFE_VISIBILITY : 70));
 }
 
 export interface ValleyNotice {
